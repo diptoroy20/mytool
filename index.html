@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Toolbox</title>
+<meta name="description" content="Free personal tools. Convert PDF to Excel in your browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#0f1b2d;--mute:#5d6b7e;--line:#d5dbe4;--acc:#1f6f5c;--acc-ink:#fff;--soft:#e2efeb;--err:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141f;--panel:#16202e;--ink:#e8edf4;--mute:#9aa8bb;--line:#2a3749;--acc:#4fb89e;--acc-ink:#07211b;--soft:#173a32;--err:#f2a29c}}
+:root[data-theme="dark"]{--bg:#0d141f;--panel:#16202e;--ink:#e8edf4;--mute:#9aa8bb;--line:#2a3749;--acc:#4fb89e;--acc-ink:#07211b;--soft:#173a32;--err:#f2a29c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;max-width:1100px;margin:0 auto}
+nav{padding:28px 20px;border-right:1px solid var(--line)}
+nav h1{font-size:20px;margin:0 0 24px;letter-spacing:-.02em}
+nav a{display:block;padding:9px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;margin-bottom:4px}
+nav a.on{background:var(--soft);color:var(--ink);font-weight:600}
+nav .soon{opacity:.6;cursor:default}
+main{padding:32px clamp(16px,4vw,40px)}
+h2{font-size:clamp(26px,4vw,36px);margin:0 0 6px;letter-spacing:-.03em;line-height:1.15}
+.sub{color:var(--mute);margin:0 0 24px;max-width:60ch}
+.drop{border:2px dashed var(--line);border-radius:14px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop.over,.drop:focus-visible{border-color:var(--acc);background:var(--soft);outline:none}
+.drop b{display:block;font-size:18px;margin-bottom:4px}
+.drop span{color:var(--mute);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:16px 28px;margin:20px 0;align-items:center}
+.opts label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+select,input[type=range]{accent-color:var(--acc)}
+select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#status{margin:14px 0;min-height:24px;font-size:14px;color:var(--mute)}
+#status.err{color:var(--err)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.prev{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:8px}
+table{border-collapse:collapse;font-size:13px;min-width:100%}
+td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.note{font-size:13px;color:var(--mute);margin-top:20px;max-width:70ch}
+@media (max-width:700px){.app{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);padding:16px}nav h1{margin-bottom:10px}nav a{display:inline-block}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <h1>My Toolbox</h1>
+  <a href="#pdf-to-excel" class="on">PDF to Excel</a>
+  <a class="soon">More tools coming</a>
+</nav>
+<main>
+  <h2>PDF to Excel</h2>
+  <p class="sub">Drop a PDF with tables or lists. It is read in your browser and never uploaded anywhere.</p>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a PDF file">
+    <b id="dropTitle">Drop a PDF here or click to choose</b>
+    <span>Text-based PDFs only (scanned images need OCR)</span>
+    <input type="file" id="file" accept="application/pdf" hidden>
+  </div>
+
+  <div class="opts">
+    <label>Layout
+      <select id="mode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select>
+    </label>
+    <label>Column gap
+      <input type="range" id="gap" min="4" max="30" value="10"> <span id="gapv">10</span>
+    </label>
+    <button id="go" disabled>Convert and save .xlsx</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div class="bar" id="bar" hidden><i id="barfill"></i></div>
+  <div id="preview"></div>
+  <p class="note">If columns merge together, lower the column gap. If one value splits into several cells, raise it.</p>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var drop=$('drop'),fileIn=$('file'),go=$('go'),st=$('status'),bar=$('bar'),fill=$('barfill'),prev=$('preview');
+  var pdfFile=null, parsed=null;
+  if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+
+  function say(t,err){st.textContent=t;st.className=err?'err':''}
+
+  drop.addEventListener('click',function(){fileIn.click()});
+  drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}});
+  ['dragover','dragenter'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(e){pick(e.dataTransfer.files[0])});
+  fileIn.addEventListener('change',function(){pick(fileIn.files[0])});
+  $('gap').addEventListener('input',function(){$('gapv').textContent=this.value;if(parsed)render()});
+  $('mode').addEventListener('change',function(){if(parsed)render()});
+
+  async function pick(f){
+    if(!f)return;
+    if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){say('That file is not a PDF. Choose a .pdf file.',true);return}
+    if(!window.pdfjsLib||!window.XLSX){say('The PDF and Excel libraries did not load. Check your connection and reload.',true);return}
+    pdfFile=f;parsed=null;go.disabled=true;prev.textContent='';
+    $('dropTitle').textContent=f.name;
+    bar.hidden=false;fill.style.width='0';
+    try{
+      say('Reading PDF…');
+      var buf=await f.arrayBuffer();
+      var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      parsed=[];
+      for(var p=1;p<=pdf.numPages;p++){
+        var page=await pdf.getPage(p);
+        var tc=await page.getTextContent();
+        parsed.push(tc.items.filter(function(i){return i.str&&i.str.trim()}).map(function(i){return{s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}}));
+        fill.style.width=(p/pdf.numPages*100)+'%';
+      }
+      var total=parsed.reduce(function(a,b){return a+b.length},0);
+      if(!total){say('No text found. This PDF looks scanned. Run OCR on it first, then try again.',true);parsed=null;return}
+      say(pdf.numPages+' page'+(pdf.numPages>1?'s':'')+' read. Check the preview, then save.');
+      go.disabled=false;render();
+    }catch(err){say('Could not read this PDF: '+(err&&err.message?err.message:'unknown error'),true)}
+  }
+
+  function rowsFor(items,gap){
+    var sorted=items.slice().sort(function(a,b){return b.y-a.y||a.x-b.x});
+    var lines=[],cur=null;
+    sorted.forEach(function(it){
+      if(cur&&Math.abs(cur.y-it.y)<=3){cur.items.push(it)}else{cur={y:it.y,items:[it]};lines.push(cur)}
+    });
+    return lines.map(function(l){
+      l.items.sort(function(a,b){return a.x-b.x});
+      var cells=[],c=null,end=0;
+      l.items.forEach(function(it){
+        if(c&&it.x-end<=gap){c+=(it.x-end>1?' ':'')+it.s}else{if(c!==null)cells.push(c);c=it.s}
+        end=it.x+it.w;
+      });
+      if(c!==null)cells.push(c);
+      return cells.map(function(v){var t=v.trim();return(t!==''&&!isNaN(t.replace(/,/g,''))&&/^-?[\d,]*\.?\d+$/.test(t))?Number(t.replace(/,/g,'')):t});
+    });
+  }
+
+  function build(){
+    var gap=+$('gap').value,mode=$('mode').value;
+    var pages=parsed.map(function(p){return rowsFor(p,gap)});
+    return mode==='one'?[pages.reduce(function(a,b){return a.concat(b)},[])]:pages;
+  }
+
+  function render(){
+    var sheet=build()[0].slice(0,12);
+    var t=document.createElement('table');
+    sheet.forEach(function(r){var tr=t.insertRow();r.forEach(function(v){tr.insertCell().textContent=v})});
+    var wrap=document.createElement('div');wrap.className='prev';wrap.appendChild(t);
+    prev.textContent='';prev.appendChild(wrap);
+  }
+
+  go.addEventListener('click',function(){
+    if(!parsed)return;
+    var sheets=build(),wb=XLSX.utils.book_new();
+    sheets.forEach(function(rows,i){
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),sheets.length>1?'Page '+(i+1):'Data');
+    });
+    var data=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    var name=pdfFile.name.replace(/\.pdf$/i,'')+'.xlsx';
+    var blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    say('Saved '+name+'.');
+  });
+})();
+</script>
+</body>
+</html>
