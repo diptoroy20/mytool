@@ -4,23 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Toolbox</title>
-<meta name="description" content="Free personal tools. Convert PDF to Excel in your browser.">
+<meta name="description" content="Free personal tools. Convert PDF to Excel, Word, text, HTML, CSV and images in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#eef1f5;--panel:#fff;--ink:#0f1b2d;--mute:#5d6b7e;--line:#d5dbe4;--acc:#1f6f5c;--acc-ink:#fff;--soft:#e2efeb;--err:#b3261e;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#eef1f5;--panel:#fff;--ink:#0f1b2d;--mute:#5d6b7e;--line:#d5dbe4;--acc:#1f6f5c;--acc-ink:#fff;--soft:#e2efeb;--err:#b3261e;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141f;--panel:#16202e;--ink:#e8edf4;--mute:#9aa8bb;--line:#2a3749;--acc:#4fb89e;--acc-ink:#07211b;--soft:#173a32;--err:#f2a29c}}
-:root[data-theme="dark"]{--bg:#0d141f;--panel:#16202e;--ink:#e8edf4;--mute:#9aa8bb;--line:#2a3749;--acc:#4fb89e;--acc-ink:#07211b;--soft:#173a32;--err:#f2a29c}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;max-width:1100px;margin:0 auto}
 nav{padding:28px 20px;border-right:1px solid var(--line)}
 nav h1{font-size:20px;margin:0 0 24px;letter-spacing:-.02em}
-nav a{display:block;padding:9px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;margin-bottom:4px}
-nav a.on{background:var(--soft);color:var(--ink);font-weight:600}
-nav .soon{opacity:.6;cursor:default}
+nav button.tab{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:8px;color:var(--mute);background:none;font-weight:500;margin-bottom:4px;border:0;font:inherit;cursor:pointer}
+nav button.tab.on{background:var(--soft);color:var(--ink);font-weight:600}
+nav .soon{padding:9px 12px;color:var(--mute);opacity:.6}
 main{padding:32px clamp(16px,4vw,40px)}
+section.tool[hidden]{display:none}
 h2{font-size:clamp(26px,4vw,36px);margin:0 0 6px;letter-spacing:-.03em;line-height:1.15}
 .sub{color:var(--mute);margin:0 0 24px;max-width:60ch}
 .drop{border:2px dashed var(--line);border-radius:14px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
@@ -31,144 +29,251 @@ h2{font-size:clamp(26px,4vw,36px);margin:0 0 6px;letter-spacing:-.03em;line-heig
 .opts label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
 select,input[type=range]{accent-color:var(--acc)}
 select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+button.go{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#status{margin:14px 0;min-height:24px;font-size:14px;color:var(--mute)}
-#status.err{color:var(--err)}
+.status{margin:14px 0;min-height:24px;font-size:14px;color:var(--mute)}
+.status.err{color:var(--err)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .prev{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.prev.text{padding:14px 18px;font-size:14px;white-space:pre-wrap;max-height:320px;overflow:auto}
 table{border-collapse:collapse;font-size:13px;min-width:100%}
 td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 tr:last-child td{border-bottom:0}
 .note{font-size:13px;color:var(--mute);margin-top:20px;max-width:70ch}
-@media (max-width:700px){.app{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);padding:16px}nav h1{margin-bottom:10px}nav a{display:inline-block}}
+@media (max-width:700px){.app{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);padding:16px}nav h1{margin-bottom:10px}nav button.tab{display:inline-block;width:auto}}
 </style>
 </head>
 <body>
 <div class="app">
 <nav>
   <h1>My Toolbox</h1>
-  <a href="#pdf-to-excel" class="on">PDF to Excel</a>
-  <a class="soon">More tools coming</a>
+  <button class="tab on" data-t="excel">PDF to Excel</button>
+  <button class="tab" data-t="docs">PDF to Documents</button>
+  <div class="soon">More tools coming</div>
 </nav>
 <main>
+
+<section class="tool" id="t-excel">
   <h2>PDF to Excel</h2>
   <p class="sub">Drop a PDF with tables or lists. It is read in your browser and never uploaded anywhere.</p>
-
-  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a PDF file">
-    <b id="dropTitle">Drop a PDF here or click to choose</b>
-    <span>Text-based PDFs only (scanned images need OCR)</span>
-    <input type="file" id="file" accept="application/pdf" hidden>
-  </div>
-
+  <div class="drop" tabindex="0" role="button" aria-label="Choose a PDF file"><b>Drop a PDF here or click to choose</b><span>Text-based PDFs only (scanned images need OCR)</span><input type="file" accept="application/pdf" hidden></div>
   <div class="opts">
-    <label>Layout
-      <select id="mode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select>
-    </label>
-    <label>Column gap
-      <input type="range" id="gap" min="4" max="30" value="10"> <span id="gapv">10</span>
-    </label>
-    <button id="go" disabled>Convert and save .xlsx</button>
+    <label>Layout <select class="mode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select></label>
+    <label>Column gap <input type="range" class="gap" min="4" max="30" value="10"> <span class="gapv">10</span></label>
+    <button class="go" disabled>Convert and save .xlsx</button>
   </div>
-  <div id="status" role="status"></div>
-  <div class="bar" id="bar" hidden><i id="barfill"></i></div>
-  <div id="preview"></div>
+  <div class="status" role="status"></div><div class="bar" hidden><i></i></div><div class="preview"></div>
   <p class="note">If columns merge together, lower the column gap. If one value splits into several cells, raise it.</p>
+</section>
+
+<section class="tool" id="t-docs" hidden>
+  <h2>PDF to Documents</h2>
+  <p class="sub">Turn a PDF into Word, plain text, HTML, CSV or page images. Everything happens in your browser.</p>
+  <div class="drop" tabindex="0" role="button" aria-label="Choose a PDF file"><b>Drop a PDF here or click to choose</b><span>Text-based PDFs work best for Word, text, HTML and CSV</span><input type="file" accept="application/pdf" hidden></div>
+  <div class="opts">
+    <label>Convert to <select class="fmt">
+      <option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="png">Images (.png in a .zip)</option>
+    </select></label>
+    <button class="go" disabled>Convert and save</button>
+  </div>
+  <div class="status" role="status"></div><div class="bar" hidden><i></i></div><div class="preview"></div>
+  <p class="note">Word, text and HTML keep the text and paragraphs but not fonts, images or exact page layout. Use the Images option when the layout matters.</p>
+</section>
+
 </main>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 (function(){
-  var $=function(i){return document.getElementById(i)};
-  var drop=$('drop'),fileIn=$('file'),go=$('go'),st=$('status'),bar=$('bar'),fill=$('barfill'),prev=$('preview');
-  var pdfFile=null, parsed=null;
   if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
 
-  function say(t,err){st.textContent=t;st.className=err?'err':''}
+  /* ---------- tabs ---------- */
+  var tabs=document.querySelectorAll('button.tab');
+  tabs.forEach(function(b){b.addEventListener('click',function(){
+    tabs.forEach(function(x){x.classList.toggle('on',x===b)});
+    document.querySelectorAll('section.tool').forEach(function(s){s.hidden=(s.id!=='t-'+b.dataset.t)});
+  })});
 
-  drop.addEventListener('click',function(){fileIn.click()});
-  drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}});
-  ['dragover','dragenter'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
-  ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
-  drop.addEventListener('drop',function(e){pick(e.dataTransfer.files[0])});
-  fileIn.addEventListener('change',function(){pick(fileIn.files[0])});
-  $('gap').addEventListener('input',function(){$('gapv').textContent=this.value;if(parsed)render()});
-  $('mode').addEventListener('change',function(){if(parsed)render()});
+  /* ---------- shared helpers ---------- */
+  function download(data,name,type){
+    var blob=data instanceof Blob?data:new Blob([data],{type:type});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  }
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function baseName(f){return f.name.replace(/\.pdf$/i,'')}
 
-  async function pick(f){
-    if(!f)return;
-    if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){say('That file is not a PDF. Choose a .pdf file.',true);return}
-    if(!window.pdfjsLib||!window.XLSX){say('The PDF and Excel libraries did not load. Check your connection and reload.',true);return}
-    pdfFile=f;parsed=null;go.disabled=true;prev.textContent='';
-    $('dropTitle').textContent=f.name;
-    bar.hidden=false;fill.style.width='0';
-    try{
-      say('Reading PDF…');
-      var buf=await f.arrayBuffer();
-      var pdf=await pdfjsLib.getDocument({data:buf}).promise;
-      parsed=[];
-      for(var p=1;p<=pdf.numPages;p++){
-        var page=await pdf.getPage(p);
-        var tc=await page.getTextContent();
-        parsed.push(tc.items.filter(function(i){return i.str&&i.str.trim()}).map(function(i){return{s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}}));
-        fill.style.width=(p/pdf.numPages*100)+'%';
-      }
-      var total=parsed.reduce(function(a,b){return a+b.length},0);
-      if(!total){say('No text found. This PDF looks scanned. Run OCR on it first, then try again.',true);parsed=null;return}
-      say(pdf.numPages+' page'+(pdf.numPages>1?'s':'')+' read. Check the preview, then save.');
-      go.disabled=false;render();
-    }catch(err){say('Could not read this PDF: '+(err&&err.message?err.message:'unknown error'),true)}
+  async function readPdf(file,onProgress){
+    var buf=await file.arrayBuffer();
+    var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    var pages=[];
+    for(var p=1;p<=pdf.numPages;p++){
+      var page=await pdf.getPage(p);
+      var tc=await page.getTextContent();
+      pages.push(tc.items.filter(function(i){return i.str&&i.str.trim()}).map(function(i){return{s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}}));
+      onProgress(p/pdf.numPages);
+    }
+    return{pdf:pdf,pages:pages};
   }
 
-  function rowsFor(items,gap){
+  function groupLines(items){
     var sorted=items.slice().sort(function(a,b){return b.y-a.y||a.x-b.x});
     var lines=[],cur=null;
     sorted.forEach(function(it){
       if(cur&&Math.abs(cur.y-it.y)<=3){cur.items.push(it)}else{cur={y:it.y,items:[it]};lines.push(cur)}
     });
-    return lines.map(function(l){
-      l.items.sort(function(a,b){return a.x-b.x});
+    lines.forEach(function(l){l.items.sort(function(a,b){return a.x-b.x})});
+    return lines;
+  }
+  function rowsFor(items,gap){
+    return groupLines(items).map(function(l){
       var cells=[],c=null,end=0;
       l.items.forEach(function(it){
-        if(c&&it.x-end<=gap){c+=(it.x-end>1?' ':'')+it.s}else{if(c!==null)cells.push(c);c=it.s}
+        if(c!==null&&it.x-end<=gap){c+=(it.x-end>1?' ':'')+it.s}else{if(c!==null)cells.push(c);c=it.s}
         end=it.x+it.w;
       });
       if(c!==null)cells.push(c);
-      return cells.map(function(v){var t=v.trim();return(t!==''&&!isNaN(t.replace(/,/g,''))&&/^-?[\d,]*\.?\d+$/.test(t))?Number(t.replace(/,/g,'')):t});
+      return cells.map(function(v){var t=v.trim();return(/^-?[\d,]*\.?\d+$/.test(t)&&!isNaN(t.replace(/,/g,'')))?Number(t.replace(/,/g,'')):t});
+    });
+  }
+  function paragraphsFor(items){
+    var lines=groupLines(items).map(function(l){
+      var t='',end=null;
+      l.items.forEach(function(it){t+=(end!==null&&it.x-end>1?' ':'')+it.s;end=it.x+it.w});
+      return{y:l.y,t:t.trim()};
+    });
+    var gaps=[];for(var i=1;i<lines.length;i++)gaps.push(lines[i-1].y-lines[i].y);
+    var med=gaps.length?gaps.slice().sort(function(a,b){return a-b})[Math.floor(gaps.length/2)]:0;
+    var paras=[],cur='';
+    lines.forEach(function(l,i){
+      if(i>0&&med>0&&(lines[i-1].y-l.y)>med*1.5){paras.push(cur);cur=l.t}else{cur+=(cur?' ':'')+l.t}
+    });
+    if(cur)paras.push(cur);
+    return paras;
+  }
+
+  /* ---------- tool wiring ---------- */
+  function wire(root,opts){
+    var drop=root.querySelector('.drop'),input=drop.querySelector('input'),go=root.querySelector('.go'),
+        st=root.querySelector('.status'),bar=root.querySelector('.bar'),fill=bar.querySelector('i'),prev=root.querySelector('.preview'),
+        state={file:null,data:null};
+    function say(t,err){st.textContent=t;st.className='status'+(err?' err':'')}
+    drop.addEventListener('click',function(){input.click()});
+    drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}});
+    ['dragover','dragenter'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+    ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
+    drop.addEventListener('drop',function(e){pick(e.dataTransfer.files[0])});
+    input.addEventListener('change',function(){pick(input.files[0])});
+    async function pick(f){
+      if(!f)return;
+      if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){say('That file is not a PDF. Choose a .pdf file.',true);return}
+      if(!window.pdfjsLib){say('The PDF library did not load. Check your connection and reload.',true);return}
+      state.file=f;state.data=null;go.disabled=true;prev.textContent='';
+      drop.querySelector('b').textContent=f.name;
+      bar.hidden=false;fill.style.width='0';say('Reading PDF…');
+      try{
+        state.data=await readPdf(f,function(r){fill.style.width=(r*100)+'%'});
+        var total=state.data.pages.reduce(function(a,b){return a+b.length},0);
+        state.hasText=total>0;
+        if(!total&&!opts.allowEmpty){say('No text found. This PDF looks scanned. Run OCR on it first, then try again.',true);state.data=null;return}
+        say(state.data.pdf.numPages+' page'+(state.data.pdf.numPages>1?'s':'')+' read.'+(total?'':' No text found, so only the Images option will work.'));
+        go.disabled=false;if(opts.render)opts.render(root,state);
+      }catch(err){say('Could not read this PDF: '+(err&&err.message?err.message:'unknown error'),true)}
+    }
+    root.addEventListener('input',function(e){if(state.data&&opts.render&&e.target.closest('.opts'))opts.render(root,state)});
+    go.addEventListener('click',async function(){
+      if(!state.data)return;
+      go.disabled=true;
+      try{await opts.run(root,state,say,function(r){bar.hidden=false;fill.style.width=(r*100)+'%'})}
+      catch(e){say('Conversion failed: '+(e&&e.message?e.message:'unknown error'),true)}
+      go.disabled=false;
     });
   }
 
-  function build(){
-    var gap=+$('gap').value,mode=$('mode').value;
-    var pages=parsed.map(function(p){return rowsFor(p,gap)});
+  /* ---------- PDF to Excel ---------- */
+  function excelSheets(root,state){
+    var gap=+root.querySelector('.gap').value,mode=root.querySelector('.mode').value;
+    var pages=state.data.pages.map(function(p){return rowsFor(p,gap)});
     return mode==='one'?[pages.reduce(function(a,b){return a.concat(b)},[])]:pages;
   }
+  wire(document.getElementById('t-excel'),{
+    render:function(root,state){
+      root.querySelector('.gapv').textContent=root.querySelector('.gap').value;
+      var t=document.createElement('table');
+      excelSheets(root,state)[0].slice(0,12).forEach(function(r){var tr=t.insertRow();r.forEach(function(v){tr.insertCell().textContent=v})});
+      var w=document.createElement('div');w.className='prev';w.appendChild(t);
+      var p=root.querySelector('.preview');p.textContent='';p.appendChild(w);
+    },
+    run:async function(root,state,say){
+      if(!window.XLSX){say('The Excel library did not load. Reload the page.',true);return}
+      var sheets=excelSheets(root,state),wb=XLSX.utils.book_new();
+      sheets.forEach(function(rows,i){XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),sheets.length>1?'Page '+(i+1):'Data')});
+      var name=baseName(state.file)+'.xlsx';
+      download(XLSX.write(wb,{bookType:'xlsx',type:'array'}),name,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      say('Saved '+name+'.');
+    }
+  });
 
-  function render(){
-    var sheet=build()[0].slice(0,12);
-    var t=document.createElement('table');
-    sheet.forEach(function(r){var tr=t.insertRow();r.forEach(function(v){tr.insertCell().textContent=v})});
-    var wrap=document.createElement('div');wrap.className='prev';wrap.appendChild(t);
-    prev.textContent='';prev.appendChild(wrap);
-  }
-
-  go.addEventListener('click',function(){
-    if(!parsed)return;
-    var sheets=build(),wb=XLSX.utils.book_new();
-    sheets.forEach(function(rows,i){
-      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),sheets.length>1?'Page '+(i+1):'Data');
+  /* ---------- PDF to Documents ---------- */
+  function docxBlob(pagesParas){
+    var body='';
+    pagesParas.forEach(function(paras,i){
+      if(i>0)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      paras.forEach(function(t){body+='<w:p><w:r><w:t xml:space="preserve">'+esc(t)+'</w:t></w:r></w:p>'});
     });
-    var data=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-    var name=pdfFile.name.replace(/\.pdf$/i,'')+'.xlsx';
-    var blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    var url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
-    setTimeout(function(){URL.revokeObjectURL(url)},1000);
-    say('Saved '+name+'.');
+    var z=new JSZip();
+    z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'</w:body></w:document>');
+    return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  }
+  function csvText(pages){
+    var rows=[];pages.forEach(function(p){rows=rows.concat(rowsFor(p,10))});
+    return rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
+  }
+  wire(document.getElementById('t-docs'),{
+    allowEmpty:true,
+    render:function(root,state){
+      var p=root.querySelector('.preview'),fmt=root.querySelector('.fmt').value;
+      p.textContent='';
+      if(fmt==='png'||!state.hasText)return;
+      var paras=paragraphsFor(state.data.pages[0]).slice(0,8).join('\n\n');
+      var d=document.createElement('div');d.className='prev text';d.textContent=paras;p.appendChild(d);
+    },
+    run:async function(root,state,say,progress){
+      var fmt=root.querySelector('.fmt').value,base=baseName(state.file),pages=state.data.pages;
+      if(fmt!=='png'&&!state.hasText){say('No text found in this PDF. Choose Images, or run OCR first.',true);return}
+      if(fmt==='docx'){
+        if(!window.JSZip){say('The Word library did not load. Reload the page.',true);return}
+        download(await docxBlob(pages.map(paragraphsFor)),base+'.docx');
+      }else if(fmt==='txt'){
+        download(pages.map(function(p){return paragraphsFor(p).join('\n\n')}).join('\n\n\f\n\n'),base+'.txt','text/plain;charset=utf-8');
+      }else if(fmt==='html'){
+        var h='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(base)+'</title></head><body>'+pages.map(function(p){return paragraphsFor(p).map(function(t){return'<p>'+esc(t)+'</p>'}).join('')}).join('<hr>')+'</body></html>';
+        download(h,base+'.html','text/html;charset=utf-8');
+      }else if(fmt==='csv'){
+        download('\ufeff'+csvText(pages),base+'.csv','text/csv;charset=utf-8');
+      }else{
+        if(!window.JSZip){say('The zip library did not load. Reload the page.',true);return}
+        var z=new JSZip(),n=state.data.pdf.numPages;
+        for(var i=1;i<=n;i++){
+          say('Rendering page '+i+' of '+n+'…');
+          var pg=await state.data.pdf.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');
+          c.width=vp.width;c.height=vp.height;
+          await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+          var blob=await new Promise(function(r){c.toBlob(r,'image/png')});
+          z.file(base+'-page-'+i+'.png',blob);progress(i/n);
+        }
+        download(await z.generateAsync({type:'blob'}),base+'-pages.zip');
+      }
+      say('Done. Your file was saved.');
+    }
   });
 })();
 </script>
