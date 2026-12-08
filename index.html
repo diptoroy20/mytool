@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dipto Toolbox: free PDF tools</title>
+<meta name="description" content="Free personal tools. Convert PDF to Excel, Word, text, HTML, CSV and images in your browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <button class="brand" data-t="home" aria-label="Go to home"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span><span class="bname">Dipto Toolbox<small>Free PDF tools</small></span></button>
+  <nav aria-label="Tools">
+    <button class="tab on" data-t="home">Home</button>
+    <button class="tab" data-t="calc">Calculators</button>
+  </nav>
+</div></header>
+<main><div class="wrap layout"><aside id="sidebar" aria-label="All PDF tools"></aside><div class="content">
+
+<section class="tool" id="t-home">
+  <div class="hero">
+    <small>Free · Private · No sign-up</small>
+    <h1>All the PDF tools you need.</h1>
+    <p>Merge, split, rotate, convert and edit PDFs, plus handy calculators. Everything runs inside your browser, so your files never leave your device.</p>
+  </div>
+  <div id="toolGrid"></div>
+  <div class="facts">
+    <div><b>Your files stay with you</b><span>Nothing is uploaded to a server.</span></div>
+    <div><b>Free to use</b><span>No account, no limits, no watermark.</span></div>
+    <div><b>Works on any device</b><span>Phone, tablet or computer.</span></div>
+  </div>
+</section>
+
+<section class="tool" id="t-excel" hidden>
+  <h2>PDF to Excel</h2>
+  <p class="sub">Drop one or many PDFs with tables or lists. Each one becomes its own Excel file. Files are read in your browser and never uploaded.</p>
+  <ol class="steps"><li>Choose one or many PDFs</li><li>Pick your options</li><li>Each file saves separately</li></ol>
+  <div class="drop" tabindex="0" role="button" aria-label="Choose a PDF file"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Drop one or more PDFs here or click to choose</b><span>Text-based PDFs only (scanned images need OCR)</span><input type="file" accept="application/pdf,.pdf" multiple hidden></div>
+  <ul class="files" aria-live="polite"></ul>
+  <div class="opts">
+    <label>Layout <select class="mode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select></label>
+    <label>Column gap <input type="range" class="gap" min="4" max="30" value="10"> <span class="gapv">10</span></label>
+    <button class="go" disabled>Convert all and save .xlsx</button>
+  </div>
+  <div class="status" role="status"></div><div class="result" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span></span></div><div class="bar" hidden><i></i></div><div class="preview"></div>
+  <p class="note">If columns merge together, lower the column gap. If one value splits into several cells, raise it.</p>
+</section>
+
+<section class="tool" id="t-docs" hidden>
+  <h2>PDF to Documents</h2>
+  <p class="sub">Turn one or many PDFs into Word, plain text, HTML, CSV or page images. Each PDF is saved as its own file. Everything happens in your browser.</p>
+  <ol class="steps"><li>Choose one or many PDFs</li><li>Pick your options</li><li>Each file saves separately</li></ol>
+  <div class="drop" tabindex="0" role="button" aria-label="Choose a PDF file"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Drop one or more PDFs here or click to choose</b><span>Text-based PDFs work best for Word, text, HTML and CSV</span><input type="file" accept="application/pdf,.pdf" multiple hidden></div>
+  <ul class="files" aria-live="polite"></ul>
+  <div class="opts">
+    <label>Convert to <select class="fmt">
+      <option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="png">Images (.png in a .zip)</option>
+    </select></label>
+    <button class="go" disabled>Convert all and save</button>
+  </div>
+  <div class="status" role="status"></div><div class="result" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span></span></div><div class="bar" hidden><i></i></div><div class="preview"></div>
+  <p class="note">Word, text and HTML keep the text and paragraphs but not fonts, images or exact page layout. Use the Images option when the layout matters.</p>
+</section>
+
+<section class="tool" id="t-calc" hidden>
+  <h2>GSM ↔ OZ Converter</h2>
+  <p class="sub">Convert fabric weight between grams per square meter (GSM) and ounces per square yard (OZ). Type in either box and the other updates instantly.</p>
+  <div class="calc">
+    <label class="field"><span>GSM (g/m²)</span><input id="gsm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 180"></label>
+    <span class="arrow" aria-hidden="true">⇄</span>
+    <label class="field"><span>OZ (oz/yd²)</span><input id="oz" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 5.31"></label>
+  </div>
+  <div class="opts">
+    <button class="go ghost" id="calcClear" type="button">Clear</button>
+    <button class="go" id="calcCopy" type="button">Copy result</button>
+  </div>
+  <p class="formula"><b>Formula:</b> OZ = GSM ÷ 33.906 &nbsp;·&nbsp; GSM = OZ × 33.906<br>1 GSM ≈ 0.0295 OZ &nbsp;·&nbsp; 1 OZ ≈ 33.906 GSM</p>
+  <div class="two">
+    <div>
+      <h3>Quick table</h3>
+      <div class="prev"><table id="gsmTable"><tr><td><b>GSM</b></td><td><b>OZ</b></td></tr></table></div>
+      <p class="note">Click a row to fill the calculator.</p>
+    </div>
+    <div>
+      <h3>Typical fabric weights</h3>
+      <ul class="guide">
+        <li><b>Light fabrics</b> (voile, chiffon): 30–150 GSM · 0.9–4.4 OZ</li>
+        <li><b>T-shirts</b>: 150–200 GSM · 4.4–5.9 OZ</li>
+        <li><b>Sweatshirts and fleece</b>: 250–350 GSM · 7.4–10.3 OZ</li>
+        <li><b>Denim jeans</b>: 300–400 GSM · 8.8–11.8 OZ</li>
+        <li><b>Canvas</b>: 270–410 GSM · 8–12 OZ</li>
+      </ul>
+      <p class="note">Higher GSM means a heavier, denser fabric. A 200 GSM fabric is about 5.9 OZ, not 200 OZ.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tool" id="t-ligne" hidden>
+  <h2>Button Ligne ↔ MM Converter</h2>
+  <p class="sub">Convert button size between ligne (L) and millimeters (mm). Type in either box and the other updates instantly.</p>
+  <div class="calc">
+    <label class="field"><span>Ligne (L)</span><input id="ligne" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 24"></label>
+    <span class="arrow" aria-hidden="true">⇄</span>
+    <label class="field"><span>Millimeters (mm)</span><input id="mm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 15.24"></label>
+  </div>
+  <div class="opts">
+    <button class="go ghost" id="ligneClear" type="button">Clear</button>
+    <button class="go" id="ligneCopy" type="button">Copy result</button>
+  </div>
+  <p class="formula"><b>Formula:</b> mm = ligne × 0.635 &nbsp;·&nbsp; ligne = mm ÷ 0.635<br>1 ligne = 0.635 mm &nbsp;·&nbsp; 1 mm ≈ 1.575 ligne</p>
+  <div class="two">
+    <div>
+      <h3>Common button sizes</h3>
+      <div class="prev"><table id="ligneTable"><tr><td><b>Ligne</b></td><td><b>MM</b></td></tr></table></div>
+      <p class="note">Click a row to fill the calculator.</p>
+    </div>
+    <div>
+      <h3>About ligne</h3>
+      <ul class="guide">
+        <li>Ligne (L) is the traditional unit for button diameter.</li>
+        <li>One ligne is 1/40 of an inch, which is 0.635 mm.</li>
+        <li>Smaller sizes (14L–20L) are common on shirts and blouses.</li>
+        <li>Larger sizes (28L–40L) are common on coats and jackets.</li>
+      </ul>
+      <p class="note">Typical uses vary by garment and brand, so check your supplier's size chart.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tool" id="t-transfer" hidden>
+  <h2>Send Files Between Devices</h2>
+  <p class="sub">Send files straight from one device to another, with no upload to a server. Open this page on both devices, then connect with the code or by scanning the QR code.</p>
+  <div class="tgrid">
+    <div class="tcard">
+      <h3>This device</h3>
+      <div class="me"><b id="myName">…</b><span id="myStatus">Getting ready…</span></div>
+      <div class="code" id="myCode">······</div>
+      <div id="qr" class="qr" aria-label="QR code to connect to this device"></div>
+      <button class="go ghost" id="copyLink" type="button">Copy link</button>
+    </div>
+    <div class="tcard">
+      <h3>Connect to another device</h3>
+      <label class="field"><span>Enter the code shown on the other device</span><input id="peerCode" type="text" maxlength="6" placeholder="e.g. K7M2QX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <div class="opts"><button class="go" id="connectBtn" type="button">Connect</button></div>
+      <div id="connState" class="status" role="status"></div>
+    </div>
+  </div>
+  <div id="sendBox" hidden>
+    <div class="drop" id="xdrop" tabindex="0" role="button" aria-label="Choose files to send"><b>Drop files here or click to choose</b><span>They are sent directly to the connected device</span><input type="file" id="xin" multiple hidden></div>
+    <h3 class="xh">Transfers</h3>
+    <ul class="files" id="xfers" aria-live="polite"></ul>
+  </div>
+  <p class="note">Both devices need internet access to connect. After that, files travel directly between them. Very strict networks (some offices or schools) can block direct connections.</p>
+</section>
+
+</div></div></main>
+<footer>
+  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48V24C240 0 480 0 720 20s480 24 720 4v24z" fill="currentColor"/></svg>
+  <div class="fbody">
+    <div class="wrap fgrid">
+      <div>
+        <div class="fbrand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span>Dipto Toolbox</div>
+        <p>Simple, free tools for everyday work. Built to be fast, private and easy to use.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <button class="flink" data-t="home">All PDF tools</button>
+        <button class="flink" data-t="excel">PDF to Excel</button>
+        <button class="flink" data-t="docs">PDF to Documents</button>
+        <button class="flink" data-t="calc">GSM ↔ OZ Calculator</button>
+        <button class="flink" data-t="transfer">Send Files Between Devices</button>
+        <button class="flink" data-t="ligne">Button Ligne ↔ MM</button>
+        <span class="flink dim">More coming soon</span>
+      </div>
+      <div>
+        <h4>Good to know</h4>
+        <ul>
+          <li>Files never leave your browser</li>
+          <li>Free, with no sign-up</li>
+          <li>Works on phone and computer</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap fbottom"><span>© 2026 Dipto Toolbox. All rights reserved.</span><button class="flink" data-t="home">Back to home ↑</button></div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="script.js"></script>
+<script src="tools.js"></script>
+<script src="transfer.js"></script>
+</body>
+</html>

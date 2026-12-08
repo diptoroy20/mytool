@@ -1,0 +1,242 @@
+/* Extra PDF tools built with pdf-lib: merge, split, remove, rotate, images to PDF, page numbers, watermark */
+(function(){
+  var TB=window.TB,PL=window.PDFLib;
+  function svg(p){return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+  var IC={
+    merge:'<path d="M12 2 2 7l10 5 10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
+    split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    remove:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+    rotate:'<path d="M23 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/>',
+    img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+    num:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+    water:'<path d="M12 2.7 5.6 9.1a9 9 0 1 0 12.8 0z"/>',
+    xls:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+    doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    home:'<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
+    button:'<circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r=".8"/><circle cx="14.5" cy="10" r=".8"/><circle cx="9.5" cy="14" r=".8"/><circle cx="14.5" cy="14" r=".8"/>',
+    share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+    calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>'
+  };
+
+  function load(file){return file.arrayBuffer().then(function(b){return PL.PDFDocument.load(b)}).catch(function(){throw new Error(file.name+' is damaged or password protected')})}
+  function parseRanges(str,n){
+    var parts=str.split(',').map(function(x){return x.trim()}).filter(Boolean);
+    if(!parts.length)throw new Error('Enter page numbers like 1-3,5');
+    return parts.map(function(p){
+      var m=p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!m)throw new Error('Not a valid range: '+p);
+      var a=+m[1],b=m[2]?+m[2]:a;
+      if(a<1||b<a||b>n)throw new Error('Page '+(b>n?b:a)+' is outside 1–'+n);
+      var idx=[];for(var i=a;i<=b;i++)idx.push(i-1);
+      return{idx:idx,label:p.replace(/\s/g,'')};
+    });
+  }
+  function base(f){return f.name.replace(/\.[^.]+$/,'')}
+  async function pick(src,idxs){var out=await PL.PDFDocument.create();(await out.copyPages(src,idxs)).forEach(function(p){out.addPage(p)});return out}
+  async function bytesOf(doc){return await doc.save()}
+  function imgBytes(file){
+    return createImageBitmap(file).then(function(bm){
+      var c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
+      return new Promise(function(r){c.toBlob(function(b){b.arrayBuffer().then(function(ab){r(new Uint8Array(ab))})},'image/png')});
+    });
+  }
+
+  var TOOLS=[
+    {group:'Organize PDF',id:'merge',title:'Merge PDF',icon:'merge',desc:'Combine several PDFs into one, in the order you choose.',accept:'pdf',order:true,min:2,kind:'all',label:'Merge and save',opts:'',
+      async runAll(files){
+        var out=await PL.PDFDocument.create();
+        for(var f of files){var s=await load(f);(await out.copyPages(s,s.getPageIndices())).forEach(function(p){out.addPage(p)})}
+        return[{name:'merged.pdf',bytes:await bytesOf(out)}];
+      }},
+    {group:'Organize PDF',id:'split',title:'Split PDF',icon:'split',desc:'Separate every page, or cut out the page ranges you pick.',accept:'pdf',kind:'each',zip:true,label:'Split and save',
+      opts:'<label>Split mode <select name="mode"><option value="every">Every page as its own PDF</option><option value="ranges">By page ranges</option></select></label><label>Ranges <input name="ranges" type="text" placeholder="1-3, 5, 8-10"></label>',
+      async runOne(f,o){
+        var s=await load(f),n=s.getPageCount(),b=base(f),out=[];
+        if(o('mode')==='every'){for(var i=0;i<n;i++)out.push({name:b+'-page-'+(i+1)+'.pdf',bytes:await bytesOf(await pick(s,[i]))})}
+        else{for(var r of parseRanges(o('ranges'),n))out.push({name:b+'-pages-'+r.label+'.pdf',bytes:await bytesOf(await pick(s,r.idx))})}
+        return out;
+      }},
+    {group:'Organize PDF',id:'remove',title:'Remove pages',icon:'remove',desc:'Delete the pages you do not need and keep the rest.',accept:'pdf',kind:'each',label:'Remove and save',
+      opts:'<label>Pages to remove <input name="pages" type="text" placeholder="2, 4-6"></label>',
+      async runOne(f,o){
+        var s=await load(f),n=s.getPageCount(),gone={};
+        parseRanges(o('pages'),n).forEach(function(r){r.idx.forEach(function(i){gone[i]=1})});
+        var keep=[];for(var i=0;i<n;i++)if(!gone[i])keep.push(i);
+        if(!keep.length)throw new Error('That would remove every page');
+        return[{name:base(f)+'-edited.pdf',bytes:await bytesOf(await pick(s,keep))}];
+      }},
+    {group:'Organize PDF',id:'rotate',title:'Rotate PDF',icon:'rotate',desc:'Turn all pages, or only some, by 90, 180 or 270 degrees.',accept:'pdf',kind:'each',label:'Rotate and save',
+      opts:'<label>Rotate <select name="angle"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counter-clockwise</option></select></label><label>Pages <input name="pages" type="text" placeholder="All pages (or 1-3, 5)"></label>',
+      async runOne(f,o){
+        var d=await load(f),n=d.getPageCount(),pg=d.getPages(),want={},t=o('pages').trim();
+        if(t)parseRanges(t,n).forEach(function(r){r.idx.forEach(function(i){want[i]=1})});
+        pg.forEach(function(p,i){if(!t||want[i])p.setRotation(PL.degrees((p.getRotation().angle+(+o('angle')))%360))});
+        return[{name:base(f)+'-rotated.pdf',bytes:await bytesOf(d)}];
+      }},
+    {group:'Convert to PDF',id:'img2pdf',title:'Images to PDF',icon:'img',desc:'Put JPG, PNG or WebP pictures into one PDF, one per page.',accept:'image',order:true,min:1,kind:'all',label:'Create PDF',
+      opts:'<label>Page size <select name="size"><option value="fit">Same size as image</option><option value="a4">A4 portrait</option></select></label><label>Margin <select name="margin"><option value="0">None</option><option value="20">Small</option><option value="40">Large</option></select></label>',
+      async runAll(files,o){
+        var out=await PL.PDFDocument.create(),m=+o('margin');
+        for(var f of files){
+          var img=(f.type==='image/jpeg'||/\.jpe?g$/i.test(f.name))?await out.embedJpg(await f.arrayBuffer()):(f.type==='image/png'||/\.png$/i.test(f.name))?await out.embedPng(await f.arrayBuffer()):await out.embedPng(await imgBytes(f));
+          var W,H,w=img.width,h=img.height,x,y,dw,dh;
+          if(o('size')==='a4'){W=595.28;H=841.89;var k=Math.min((W-2*m)/w,(H-2*m)/h);dw=w*k;dh=h*k}
+          else{dw=w;dh=h;W=w+2*m;H=h+2*m}
+          var p=out.addPage([W,H]);p.drawImage(img,{x:(W-dw)/2,y:(H-dh)/2,width:dw,height:dh});
+        }
+        return[{name:'images.pdf',bytes:await bytesOf(out)}];
+      }},
+    {group:'Edit PDF',id:'pagenum',title:'Add page numbers',icon:'num',desc:'Stamp page numbers on every page, wherever you want them.',accept:'pdf',kind:'each',label:'Add numbers and save',
+      opts:'<label>Position <select name="pos"><option value="bc">Bottom center</option><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tc">Top center</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label><label>Style <select name="style"><option value="n">1, 2, 3</option><option value="of">Page 1 of 10</option></select></label><label>Start at <input name="start" type="number" value="1" min="0" style="width:80px"></label>',
+      async runOne(f,o){
+        var d=await load(f),font=await d.embedFont(PL.StandardFonts.Helvetica),pg=d.getPages(),st=parseInt(o('start'),10)||1,pos=o('pos');
+        pg.forEach(function(p,i){
+          var t=o('style')==='of'?'Page '+(st+i)+' of '+(st+pg.length-1):String(st+i),sz=11,w=font.widthOfTextAtSize(t,sz),s=p.getSize(),
+              x=pos[1]==='c'?(s.width-w)/2:pos[1]==='r'?s.width-w-28:28,y=pos[0]==='b'?24:s.height-24-sz;
+          p.drawText(t,{x:x,y:y,size:sz,font:font,color:PL.rgb(.2,.2,.2)});
+        });
+        return[{name:base(f)+'-numbered.pdf',bytes:await bytesOf(d)}];
+      }},
+    {group:'Edit PDF',id:'watermark',title:'Add watermark',icon:'water',desc:'Place a text watermark across every page of your PDFs.',accept:'pdf',kind:'each',label:'Add watermark and save',
+      opts:'<label>Text <input name="text" type="text" value="CONFIDENTIAL" maxlength="40"></label><label>Size <select name="size"><option value="40">Small</option><option value="70" selected>Medium</option><option value="100">Large</option></select></label><label>Strength <select name="op"><option value="0.15">Light</option><option value="0.3" selected>Medium</option><option value="0.5">Strong</option></select></label><label>Angle <select name="ang"><option value="45">Diagonal</option><option value="0">Straight</option></select></label>',
+      async runOne(f,o){
+        var t=o('text').trim();if(!t)throw new Error('Enter the watermark text');
+        var d=await load(f),font=await d.embedFont(PL.StandardFonts.HelveticaBold),sz=+o('size'),a=(+o('ang'))*Math.PI/180,w;
+        try{w=font.widthOfTextAtSize(t,sz)}catch(e){throw new Error('Use English letters and numbers only')}
+        d.getPages().forEach(function(p){
+          var s=p.getSize(),ox=w/2*Math.cos(a)-sz*.3*Math.sin(a),oy=w/2*Math.sin(a)+sz*.3*Math.cos(a);
+          p.drawText(t,{x:s.width/2-ox,y:s.height/2-oy,size:sz,font:font,color:PL.rgb(.45,.45,.45),opacity:+o('op'),rotate:PL.degrees(+o('ang'))});
+        });
+        return[{name:base(f)+'-watermarked.pdf',bytes:await bytesOf(d)}];
+      }}
+  ];
+
+  /* ---------- build sections ---------- */
+  var wrap=document.querySelector('main .content');
+  TOOLS.forEach(function(t){
+    var s=document.createElement('section');s.className='tool';s.id='t-'+t.id;s.hidden=true;
+    var img=t.accept==='image';
+    s.innerHTML='<h2>'+t.title+'</h2><p class="sub">'+t.desc+' Files are processed in your browser and never uploaded.</p>'+
+      '<div class="drop" tabindex="0" role="button" aria-label="Choose files">'+svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>').replace('width="24" height="24"','width="38" height="38"')+
+      '<b>Drop '+(img?'images':'PDFs')+' here or click to choose</b><span>'+(img?'JPG, PNG or WebP':'You can choose more than one file')+'</span><input type="file" multiple hidden accept="'+(img?'image/*':'application/pdf,.pdf')+'"></div>'+
+      '<ul class="files" aria-live="polite"></ul><div class="opts">'+t.opts+'<button class="go" disabled>'+t.label+'</button></div>'+
+      '<div class="status" role="status"></div><div class="result" hidden>'+svg('<path d="M20 6 9 17l-5-5"/>')+'<span></span></div><div class="bar" hidden><i></i></div>';
+    wrap.appendChild(s);wireTool(s,t);
+  });
+
+  function wireTool(root,t){
+    var drop=root.querySelector('.drop'),input=drop.querySelector('input'),go=root.querySelector('.go'),list=root.querySelector('.files'),
+        st=root.querySelector('.status'),res=root.querySelector('.result'),bar=root.querySelector('.bar'),fill=bar.querySelector('i'),
+        items=[],busy=false,img=t.accept==='image';
+    function say(m,err){st.textContent=m;st.className='status'+(err?' err':'')}
+    function o(n){var e=root.querySelector('[name="'+n+'"]');return e?e.value:''}
+    function ok(f){return img?(f.type.indexOf('image/')===0||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)):(f.type==='application/pdf'||/\.pdf$/i.test(f.name))}
+    function paint(){
+      list.textContent='';
+      items.forEach(function(it,i){
+        var li=document.createElement('li');
+        function sp(c,tx){var e=document.createElement('span');e.className=c;e.textContent=tx;li.appendChild(e)}
+        function bt(tx,lbl,fn,dis){var b=document.createElement('button');b.type='button';b.className='fx';b.textContent=tx;b.setAttribute('aria-label',lbl);b.disabled=busy||dis;b.addEventListener('click',fn);li.appendChild(b)}
+        sp('fn',it.file.name);sp('fs',TB.size(it.file.size));if(it.status)sp('fst '+(it.cls||''),it.status);
+        if(t.order){bt('↑','Move up',function(){items.splice(i-1,0,items.splice(i,1)[0]);paint()},i===0);bt('↓','Move down',function(){items.splice(i+1,0,items.splice(i,1)[0]);paint()},i===items.length-1)}
+        bt('×','Remove '+it.file.name,function(){items.splice(i,1);after()});
+        list.appendChild(li);
+      });
+    }
+    function after(){
+      paint();go.disabled=busy||items.length<(t.min||1);drop.classList.toggle('has',items.length>0);
+      if(items.length&&items.length<(t.min||1))say('Add at least '+t.min+' files.');
+      else if(items.length)say(items.length+' file'+(items.length>1?'s':'')+' ready.');else say('');
+    }
+    function add(files){
+      var good=Array.prototype.slice.call(files||[]).filter(ok);
+      if(!good.length){say('Choose '+(img?'image':'PDF')+' files.',true);return}
+      res.hidden=true;good.forEach(function(f){items.push({file:f})});after();
+    }
+    drop.addEventListener('click',function(){input.click()});
+    drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}});
+    ['dragover','dragenter'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+    ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
+    drop.addEventListener('drop',function(e){add(e.dataTransfer.files)});
+    input.addEventListener('change',function(){add(input.files);input.value=''});
+
+    function save(out,zipName){
+      if(out.length>1&&zipName){
+        var z=new JSZip();out.forEach(function(x){z.file(x.name,x.bytes)});
+        return z.generateAsync({type:'blob'}).then(function(b){TB.download(b,zipName)});
+      }
+      return out.reduce(function(p,x,i){return p.then(function(){TB.download(new Blob([x.bytes],{type:'application/pdf'}),x.name);return i<out.length-1?TB.sleep(700):0})},Promise.resolve());
+    }
+    go.addEventListener('click',async function(){
+      if(!window.PDFLib){say('The PDF library did not load. Reload the page.',true);return}
+      busy=true;go.disabled=true;res.hidden=true;bar.hidden=false;fill.style.width='0';items.forEach(function(i){i.status='';i.cls=''});paint();
+      var saved=0,failed=0;
+      try{
+        if(t.kind==='all'){
+          say('Working…');fill.style.width='40%';
+          await save(await t.runAll(items.map(function(i){return i.file}),o));saved=1;items.forEach(function(i){i.status='Done';i.cls='good'});
+        }else{
+          for(var k=0;k<items.length;k++){
+            var it=items[k];it.status='Working…';paint();say('Processing '+(k+1)+' of '+items.length+'…');
+            try{
+              var out=await t.runOne(it.file,o);
+              await save(out,t.zip?base(it.file)+'-split.zip':null);saved++;it.status='Saved';it.cls='good';
+            }catch(e){failed++;it.status='Failed: '+(e&&e.message?e.message:'error');it.cls='bad'}
+            fill.style.width=((k+1)/items.length*100)+'%';paint();
+            if(k<items.length-1)await TB.sleep(700);
+          }
+        }
+      }catch(e){say(e&&e.message?e.message:'Something went wrong.',true);items.forEach(function(i){i.status='Failed';i.cls='bad'})}
+      busy=false;go.disabled=items.length<(t.min||1);paint();
+      if(saved){res.hidden=false;res.querySelector('span').textContent=(t.kind==='all'?'Your file was saved.':'Saved '+saved+' file'+(saved>1?'s':'')+(failed?', '+failed+' failed':'')+'.')+' Check your Downloads folder.';st.textContent=''}
+    });
+  }
+
+  /* ---------- home tool grid ---------- */
+  var ALL=TOOLS.map(function(t){return{group:t.group,id:t.id,title:t.title,desc:t.desc,icon:t.icon}});
+  ALL.splice(4,0,
+    {group:'Convert to PDF',id:'__',title:'',desc:'',icon:''});
+  ALL=ALL.filter(function(x){return x.id!=='__'});
+  ALL.push({group:'Share files',id:'transfer',title:'Send Files Between Devices',desc:'Send files directly from phone to computer and back with a code or QR.',icon:'share'},
+           {group:'Convert from PDF',id:'excel',title:'PDF to Excel',desc:'Pull tables and lists from PDFs into spreadsheets.',icon:'xls'},
+           {group:'Convert from PDF',id:'docs',title:'PDF to Documents',desc:'Turn PDFs into Word, text, HTML, CSV or images.',icon:'doc'},
+           {group:'Calculators',id:'calc',title:'GSM ↔ OZ Calculator',desc:'Convert fabric weight between GSM and ounces per square yard.',icon:'calc'},
+           {group:'Calculators',id:'ligne',title:'Button Ligne ↔ MM',desc:'Convert button size between ligne (L) and millimeters.',icon:'button'});
+  var order=['Organize PDF','Convert from PDF','Convert to PDF','Edit PDF','Share files','Calculators'],grid=document.getElementById('toolGrid');
+  order.forEach(function(g){
+    var list=ALL.filter(function(x){return x.group===g});if(!list.length)return;
+    var h=document.createElement('h3');h.className='grp';h.textContent=g;grid.appendChild(h);
+    var c=document.createElement('div');c.className='cards';
+    list.forEach(function(x){
+      var b=document.createElement('button');b.className='card';b.type='button';
+      b.innerHTML='<div class="ic">'+svg(IC[x.icon])+'</div><h3>'+x.title+'</h3><p>'+x.desc+'</p><span class="go-link">Open tool →</span>';
+      b.addEventListener('click',function(){TB.show(x.id)});c.appendChild(b);
+    });
+    grid.appendChild(c);
+  });
+
+  /* ---------- left sidebar: ALL PDF TOOLS ---------- */
+  var sb=document.getElementById('sidebar');
+  if(sb){
+    var head=document.createElement('button');head.type='button';head.className='sbhead';head.setAttribute('aria-expanded','false');
+    head.innerHTML='<span>☰</span> ALL PDF TOOLS';
+    head.addEventListener('click',function(){var o=sb.classList.toggle('open');head.setAttribute('aria-expanded',o)});
+    sb.appendChild(head);
+    var box=document.createElement('div');box.className='sblist';sb.appendChild(box);
+    function link(id,title,icon,small){
+      var b=document.createElement('button');b.type='button';b.className='sblink';b.dataset.id=id;
+      b.innerHTML=svg(IC[icon]).replace('width="24" height="24"','width="18" height="18"')+'<span>'+title+'</span>';
+      b.addEventListener('click',function(){TB.show(id)});return b;
+    }
+    box.appendChild(link('home','Home','home'));
+    var folderIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    order.forEach(function(g,gi){
+      var list=ALL.filter(function(x){return x.group===g});if(!list.length)return;
+      if(g==='Share files'){var hr=document.createElement('div');hr.className='sbsep';hr.textContent='Other tools';box.appendChild(hr)}
+      var d=document.createElement('details');d.open=gi===0;
+      var sm=document.createElement('summary');sm.innerHTML=folderIcon+'<span>'+g+'</span><em>'+list.length+'</em>';d.appendChild(sm);
+      list.forEach(function(x){d.appendChild(link(x.id,x.title,x.icon))});
+      box.appendChild(d);
+    });
+    TB.show('home');
+  }
+})();
