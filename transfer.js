@@ -21,6 +21,12 @@
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
 
+  var diagRows={};
+  function diag(k,text,ok){
+    var ul=$('diag');if(!ul)return;var li=diagRows[k];
+    if(!li){li=document.createElement('li');diagRows[k]=li;ul.appendChild(li)}
+    li.textContent=(ok===true?'✓ ':ok===false?'✗ ':'… ')+text;li.style.color=ok===false?'var(--err)':'';
+  }
   function setNear(t,err){var e=$('nearStatus');e.textContent=t;e.className='status'+(err?' err':'')}
   function setConn(t,err){var e=$('connState');e.textContent=t;e.className='status'+(err?' err':'')}
   function setMe(t,err){var e=$('myStatus');e.textContent=t;e.className=err?'err':''}
@@ -30,12 +36,13 @@
 
   /* ---------- own peer ---------- */
   function start(){
-    if(!window.Peer){setMe('The connection library did not load. Check your internet and reload.',true);setNear('Not available right now.',true);return}
+    if(!window.Peer){diag('lib','Connection library did not load (check internet, or that index.html lists the PeerJS script)',false);setMe('The connection library did not load. Check your internet and reload.',true);setNear('Not available right now.',true);return}
     if(peer){try{peer.destroy()}catch(e){}}
+    diag('lib','Connection library loaded',true);diag('service','Contacting connection service…');
     code=newCode();myId='tbx-'+code;
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
-      $('myCode').textContent=code;setMe('Online');
+      $('myCode').textContent=code;setMe('Online');diag('service','Connection service reachable',true);
       var q=$('qr');q.textContent='';
       try{var qr=qrcode(0,'M');qr.addData(linkFor(code));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}
       discover();
@@ -53,7 +60,7 @@
       Object.keys(pendingOut).forEach(function(k){if(msg.indexOf(k)>=0){var f=pendingOut[k];delete pendingOut[k];f(new Error('notfound'))}});
       return;
     }
-    if(['network','server-error','socket-error','socket-closed'].indexOf(e.type)>=0){setMe('Cannot reach the connection service. Check your internet.',true);setNear('Cannot reach the connection service. Check your internet and reload.',true)}
+    if(['network','server-error','socket-error','socket-closed'].indexOf(e.type)>=0){diag('service','Connection service not reachable ('+e.type+')',false);setMe('Cannot reach the connection service. Check your internet.',true);setNear('Cannot reach the connection service. Check your internet and reload.',true)}
   }
 
   /* ---------- finding devices on the same Wi-Fi ---------- */
@@ -65,9 +72,10 @@
   async function discover(){
     setNear('Looking for devices on your Wi-Fi…');
     var ip=await getIp();
-    if(!ip){setNear('Could not detect your network. Use the code option below instead.',true);return}
+    if(!ip){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Use the code option below instead.',true);return}
     var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tbx-room-v1|'+ip));
     roomId='tbxroom'+Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('').slice(0,16);
+    diag('net','Network detected. Network tag: '+roomId.slice(-4).toUpperCase()+' (devices on the same Wi-Fi must show the same tag)',true);
     tryHub();
   }
   function hubSoon(ms){clearTimeout(hubTimer);hubTimer=setTimeout(tryHub,ms)}
@@ -76,17 +84,18 @@
     if(isHub||(ctrl&&ctrl.open))return;
     if(hubPeer){try{hubPeer.destroy()}catch(e){}hubPeer=null}
     var hp=new Peer(roomId,{config:CFG});hubPeer=hp;
-    hp.on('open',function(){isHub=true;members={};hp.on('connection',onCtrlIn);broadcast()});
+    hp.on('open',function(){diag('lobby','This device is hosting the lobby for your network',true);isHub=true;members={};hp.on('connection',onCtrlIn);broadcast()});
     hp.on('disconnected',function(){try{hp.reconnect()}catch(e){}});
     hp.on('close',function(){if(hubPeer===hp){isHub=false;hubPeer=null;members={};setRoster([]);hubSoon(1500)}});
     hp.on('error',function(e){
-      if(e.type==='unavailable-id'){try{hp.destroy()}catch(x){}hubPeer=null;isHub=false;joinHub()}
+      if(e.type==='unavailable-id'){try{hp.destroy()}catch(x){}hubPeer=null;isHub=false;diag('lobby','Another device hosts the lobby. Joining it…');joinHub()}
+      else diag('lobby','Lobby problem ('+e.type+')',false);
     });
   }
   function joinHub(){
     var c=peer.connect(roomId,{reliable:true});ctrl=c;
-    var t=setTimeout(function(){if(!c.open){try{c.close()}catch(e){}ctrl=null;hubSoon(1500)}},9000);
-    c.on('open',function(){clearTimeout(t);c.send({t:'join',id:myId,name:myName})});
+    var t=setTimeout(function(){if(!c.open){try{c.close()}catch(e){}ctrl=null;diag('lobby','Could not reach the lobby device. Retrying…',false);hubSoon(1500)}},9000);
+    c.on('open',function(){clearTimeout(t);diag('lobby','Joined the lobby',true);c.send({t:'join',id:myId,name:myName})});
     c.on('data',function(d){if(d&&d.t==='roster')setRoster(d.list)});
     c.on('close',function(){ctrl=null;setRoster([]);hubSoon(800+Math.random()*1500)});
   }
@@ -123,6 +132,7 @@
       b.addEventListener('drop',function(e){e.preventDefault();b.classList.remove('over');sendFiles(id,Array.prototype.slice.call(e.dataTransfer.files))});
       devs.appendChild(b);
     });
+    diag('devices',ids.length+' other device'+(ids.length===1?'':'s')+' found',ids.length?true:undefined);
     if(ids.length)setNear(ids.length+' device'+(ids.length>1?'s':'')+' available. Tap one to send files.');
     else if(roomId)setNear('No other devices found yet. Open this page on your other device while it is on the same Wi-Fi.');
   }
