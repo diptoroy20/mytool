@@ -130,28 +130,32 @@
 
 <section class="tool" id="t-transfer" hidden>
   <h2>Send Files Between Devices</h2>
-  <p class="sub">Send files straight from one device to another, with no upload to a server. Open this page on both devices, then connect with the code or by scanning the QR code.</p>
-  <div class="tgrid">
-    <div class="tcard">
-      <h3>This device</h3>
-      <div class="me"><b id="myName">…</b><span id="myStatus">Getting ready…</span></div>
-      <div class="code" id="myCode">······</div>
-      <div id="qr" class="qr" aria-label="QR code to connect to this device"></div>
-      <button class="go ghost" id="copyLink" type="button">Copy link</button>
+  <p class="sub">Open this page on your devices while they are on the same Wi-Fi. They appear below on their own, with no code needed. Tap a device to send files.</p>
+  <div class="mecard"><span class="av" aria-hidden="true">You</span><div class="me"><b id="myName">…</b><span id="myStatus">Getting ready…</span></div></div>
+  <h3 class="xh">Devices on your Wi-Fi</h3>
+  <div id="nearStatus" class="status" role="status">Getting ready…</div>
+  <div id="devices" class="devices"></div>
+  <input type="file" id="xin" multiple hidden>
+  <h3 class="xh">Transfers</h3>
+  <ul class="files" id="xfers" aria-live="polite"></ul>
+  <details class="manual">
+    <summary>Can’t see your device? Connect with a code or QR instead</summary>
+    <div class="tgrid">
+      <div class="tcard">
+        <h3>This device</h3>
+        <div class="code" id="myCode">······</div>
+        <div id="qr" class="qr" aria-label="QR code to connect to this device"></div>
+        <button class="go ghost" id="copyLink" type="button">Copy link</button>
+      </div>
+      <div class="tcard">
+        <h3>Connect to another device</h3>
+        <label class="field"><span>Enter the code shown on the other device</span><input id="peerCode" type="text" maxlength="6" placeholder="e.g. K7M2QX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+        <div class="opts"><button class="go" id="connectBtn" type="button">Connect</button></div>
+        <div id="connState" class="status" role="status"></div>
+      </div>
     </div>
-    <div class="tcard">
-      <h3>Connect to another device</h3>
-      <label class="field"><span>Enter the code shown on the other device</span><input id="peerCode" type="text" maxlength="6" placeholder="e.g. K7M2QX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-      <div class="opts"><button class="go" id="connectBtn" type="button">Connect</button></div>
-      <div id="connState" class="status" role="status"></div>
-    </div>
-  </div>
-  <div id="sendBox" hidden>
-    <div class="drop" id="xdrop" tabindex="0" role="button" aria-label="Choose files to send"><b>Drop files here or click to choose</b><span>They are sent directly to the connected device</span><input type="file" id="xin" multiple hidden></div>
-    <h3 class="xh">Transfers</h3>
-    <ul class="files" id="xfers" aria-live="polite"></ul>
-  </div>
-  <p class="note">Both devices need internet access to connect. After that, files travel directly between them. Very strict networks (some offices or schools) can block direct connections.</p>
+  </details>
+  <p class="note">Devices on the same Wi-Fi network find each other automatically. You must accept each incoming file, and files go straight between devices without being stored on a server. Some networks (guest Wi-Fi, offices, schools) block devices from seeing each other. Use the code option if that happens.</p>
 </section>
 
 </div></div></main>

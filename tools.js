@@ -196,7 +196,7 @@
   ALL.splice(4,0,
     {group:'Convert to PDF',id:'__',title:'',desc:'',icon:''});
   ALL=ALL.filter(function(x){return x.id!=='__'});
-  ALL.push({group:'Share files',id:'transfer',title:'Send Files Between Devices',desc:'Send files directly from phone to computer and back with a code or QR.',icon:'share'},
+  ALL.push({group:'Share files',id:'transfer',title:'Send Files Between Devices',desc:'Send files between your phone and computer on the same Wi-Fi. No code needed.',icon:'share'},
            {group:'Convert from PDF',id:'excel',title:'PDF to Excel',desc:'Pull tables and lists from PDFs into spreadsheets.',icon:'xls'},
            {group:'Convert from PDF',id:'docs',title:'PDF to Documents',desc:'Turn PDFs into Word, text, HTML, CSV or images.',icon:'doc'},
            {group:'Calculators',id:'calc',title:'GSM ↔ OZ Calculator',desc:'Convert fabric weight between GSM and ounces per square yard.',icon:'calc'},
