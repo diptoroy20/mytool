@@ -400,3 +400,8 @@ details.manual .tgrid{margin:16px 0 4px}
 .core i{position:absolute;top:0;right:0;width:22px;height:22px;background:linear-gradient(225deg,var(--gray) 50%,#e9edf2 50%);border-bottom-left-radius:8px}
 @media (max-width:800px){.hero{grid-template-columns:1fr}.orbit{transform:scale(.85);margin:-10px auto -20px}}
 @media (prefers-reduced-motion:reduce){.spin,.sat b{animation:none}}
+
+/* ---- alignment and hero button polish ---- */
+header .wrap{max-width:1100px}
+.hcta .ghost{background:#fff;border:1px solid var(--line)}
+.hcta .ghost:hover{border-color:var(--acc)}
