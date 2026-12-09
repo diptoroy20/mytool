@@ -150,8 +150,8 @@
     <div class="radar" id="radar" aria-hidden="true"><span></span><span></span><span></span><div class="me-av" id="meAv">··</div></div>
     <div class="xinfo">
       <h2>One Click Sharing</h2>
-      <p class="sub">Open this page on your devices while they are on the same Wi-Fi. They appear below on their own. Tap a device and pick files. Incoming files are received automatically.</p>
-      <div class="mepill"><b id="myName">…</b><span class="pill search" id="pill"><i></i><span id="myStatus">Getting ready…</span></span><span class="nettag" id="netTag" hidden></span><button class="go ghost" id="retryBtn" type="button" hidden>Retry now</button></div>
+      <p class="sub">Open this page on your devices while they are on the same Wi-Fi. They appear below on their own. Tap a device and pick files. You can rename your device with Edit. Incoming files are received automatically.</p>
+      <div class="mepill"><b id="myName">…</b><input id="nameInput" class="nameinput" type="text" maxlength="24" aria-label="Device name" hidden><button class="editname" id="editName" type="button" title="Change this device’s name">Edit</button><span class="pill search" id="pill"><i></i><span id="myStatus">Getting ready…</span></span><span class="nettag" id="netTag" hidden></span><button class="go ghost" id="retryBtn" type="button" hidden>Retry now</button></div>
     </div>
   </div>
   <div class="xrow"><h3>Devices on your Wi-Fi</h3><span id="nearStatus" class="status" role="status">Getting ready…</span></div>
@@ -160,29 +160,7 @@
   <input type="file" id="xin" multiple hidden>
   <div class="xhead"><h3>Transfers</h3><label class="auto"><input type="checkbox" id="autosave"> Save received files automatically</label></div>
   <div id="xfers" class="xlist"><p class="xnone">Nothing sent or received yet. Files you send together can be downloaded with one click on the other device.</p></div>
-  <details class="manual"><summary>Connection details (for troubleshooting)</summary><ul class="guide" id="diag" style="margin-top:12px"></ul></details>
-  <details class="manual"><summary>Devices not showing? Join a shared room</summary>
-    <p class="note" style="margin-top:12px">If both devices are on the same Wi-Fi but cannot see each other (for example the Network tags differ), type the <b>same room name</b> on both devices. Pick something hard to guess, because anyone who types the same name joins your room.</p>
-    <div class="opts"><label class="field" style="min-width:220px"><span>Room name (4+ characters)</span><input id="roomName" type="text" maxlength="30" placeholder="e.g. blue-fox-2481" autocomplete="off" spellcheck="false"></label><button class="go" id="roomBtn" type="button">Join room</button></div>
-  </details>
-  <details class="manual">
-    <summary>Can’t see your device? Connect with a code or QR instead</summary>
-    <div class="tgrid">
-      <div class="tcard">
-        <h3>This device</h3>
-        <div class="code" id="myCode">······</div>
-        <div id="qr" class="qr" aria-label="QR code to connect to this device"></div>
-        <button class="go ghost" id="copyLink" type="button">Copy link</button>
-      </div>
-      <div class="tcard">
-        <h3>Connect to another device</h3>
-        <label class="field"><span>Enter the code shown on the other device</span><input id="peerCode" type="text" maxlength="6" placeholder="e.g. K7M2QX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-        <div class="opts"><button class="go" id="connectBtn" type="button">Connect</button></div>
-        <div id="connState" class="status" role="status"></div>
-      </div>
-    </div>
-  </details>
-  <p class="note">Devices on the same Wi-Fi find each other automatically, and files go straight between them without being stored on a server. Because incoming files are accepted automatically, only use this on networks you trust. Some networks (guest Wi-Fi, offices, schools) stop devices from seeing each other. Use the code option if that happens.</p>
+  <p class="note">Devices on the same Wi-Fi find each other automatically, and files go straight between them without being stored on a server. Because incoming files are accepted automatically, only use this on networks you trust. Some networks (guest Wi-Fi, offices, schools) stop devices from seeing each other. If that happens here, try a different Wi-Fi network.</p>
 </section>
 
 </div></div></main>
@@ -222,7 +200,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="script.js"></script>
 <script src="tools.js"></script>
 <script src="transfer.js"></script>

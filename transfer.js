@@ -13,10 +13,11 @@
     {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
   ],iceCandidatePoolSize:4};
   var ADJ=['Calm','Brave','Quick','Bright','Happy','Lucky','Silent','Swift','Gentle','Clever'],ANI=['Falcon','Otter','Panda','Tiger','Eagle','Koala','Fox','Whale','Heron','Lynx'];
-  var myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];
+  var NAMEKEY='tbx-device-name',myName='';
+  try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
+  if(!myName){myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];try{localStorage.setItem(NAMEKEY,myName)}catch(e){}}
   var ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CH=65536;
-  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0,autoCode=null;
-  var m=location.hash.match(/^#connect=([A-Za-z0-9]{6})$/);if(m)autoCode=m[1].toUpperCase();
+  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
 
@@ -37,10 +38,8 @@
   }
   function setPill(state,text){var p=$('pill');p.className='pill '+state;$('myStatus').textContent=text;$('retryBtn').hidden=state!=='err'}
   function setNear(t,err){var e=$('nearStatus');e.textContent=t;e.className='status'+(err?' err':'')}
-  function setConn(t,err){var e=$('connState');e.textContent=t;e.className='status'+(err?' err':'')}
-  function newCode(){var s='';for(var i=0;i<6;i++)s+=ALPH[Math.floor(Math.random()*ALPH.length)];return s}
-  function linkFor(c){return location.href.split('#')[0]+'#connect='+c}
-  function nameOf(id){if(conns[id]&&conns[id].name)return conns[id].name;for(var i=0;i<roster.length;i++)if(roster[i].id===id)return roster[i].name;return 'Another device'}
+    function newCode(){var s='';for(var i=0;i<6;i++)s+=ALPH[Math.floor(Math.random()*ALPH.length)];return s}
+    function nameOf(id){if(conns[id]&&conns[id].name)return conns[id].name;for(var i=0;i<roster.length;i++)if(roster[i].id===id)return roster[i].name;return 'Another device'}
   function mb(bytes,ms){return ms>300?(bytes/1048576/(ms/1000)).toFixed(1)+' MB/s':''}
 
   /* ---------- own peer, with automatic retry ---------- */
@@ -65,11 +64,8 @@
     code=newCode();myId='tbx-'+code;
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
-      tries=0;$('myCode').textContent=code;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
-      var q=$('qr');q.textContent='';
-      try{var qr=qrcode(0,'M');qr.addData(linkFor(code));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}
+      tries=0;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
       discover();
-      if(autoCode){var c=autoCode;autoCode=null;$('peerCode').value=c;TB.show('transfer');connectCode(c)}
     });
     peer.on('connection',register);
     peer.on('disconnected',function(){try{peer.reconnect()}catch(e){}});
@@ -140,12 +136,12 @@
     diag('net',label+' Network tag: '+tag+' (devices that should see each other must show the same tag)',true);
     tryHub();
     clearTimeout(hintTimer);
-    hintTimer=setTimeout(function(){if(!roster.length)setNear('Still looking. Open this page on your other device on the same Wi-Fi, compare the Network tag on both screens, or join a shared room name below.',true)},20000);
+    hintTimer=setTimeout(function(){if(!roster.length)setNear('Still looking. Open this page on your other device on the same Wi-Fi, and compare the Network tag on both screens. They must match.',true)},20000);
   }
   async function discover(){
     setNear('Looking for devices on your Wi-Fi…');
     var r=await detectIp();
-    if(!r){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Join a shared room name below, or use the code option.',true);return}
+    if(!r){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Check your internet, or allow this page in your ad blocker.',true);return}
     await setRoom(r.ip.indexOf(':')<0?'v4:'+r.ip:'v6:'+v6prefix(r.ip),'Network detected ('+r.how+').');
   }
   function hubSoon(ms){clearTimeout(hubTimer);hubTimer=setTimeout(tryHub,ms)}
@@ -255,7 +251,7 @@
   function onData(c,d){
     if(!d||!d.t)return;
     var from=nameOf(c.peer);
-    if(d.t==='hello'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].name=d.name;renderDevices();setConn('Connected to '+d.name+'.')}
+    if(d.t==='hello'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].name=d.name;renderDevices()}
     else if(d.t==='meta'){
       var bt=batches[d.batch];
       if(!bt){
@@ -304,7 +300,7 @@
     if(!files.length)return;
     var c;
     try{c=await getConn(id)}catch(e){
-      setNear(e&&e.message==='notfound'?'That device is no longer online.':'Could not connect to that device. Try the same Wi-Fi, turn off any VPN, or use the code option below.',true);return;
+      setNear(e&&e.message==='notfound'?'That device is no longer online.':'Could not connect to that device. Check that both are on the same Wi-Fi and turn off any VPN.',true);return;
     }
     var to=nameOf(id),bid=Math.random().toString(36).slice(2),n=files.length,sent=0;
     var card=makeCard('up',(n>1?n+' files':'1 file')+' to '+to);card.sub('Sending…');
@@ -328,32 +324,23 @@
     }catch(e){r.st.textContent='Failed';r.st.className='fst bad';return false}
   }
 
-  /* ---------- backup: connect with a code ---------- */
-  async function connectCode(v){
-    var btn=$('connectBtn');v=(v||'').trim().toUpperCase();
-    if(v.length!==6){setConn('Enter the 6-character code from the other device.',true);return}
-    if(v===code){setConn('That is this device’s own code. Enter the code shown on the other device.',true);return}
-    if(!peer||!peer.open){setConn('Still getting ready. Try again in a moment.',true);return}
-    btn.disabled=true;setConn('Connecting…');
-    try{await getConn('tbx-'+v);setConn('Connected. The device now appears under Devices on your Wi-Fi.')}
-    catch(e){setConn(e&&e.message==='notfound'?'That code was not found. Check it, and make sure the other device has this page open.':'Could not connect. Try both devices on the same Wi-Fi and turn off any VPN.',true)}
-    btn.disabled=false;
+  /* ---------- device name (saved on this device) ---------- */
+  var nameEl=$('myName'),editBtn=$('editName'),nameIn=$('nameInput');
+  function announceName(){
+    if(isHub)broadcast();else if(ctrl&&ctrl.open){try{ctrl.send({t:'join',id:myId,name:myName})}catch(e){}}
+    Object.keys(conns).forEach(function(k){var c=conns[k].conn;if(c&&c.open){try{c.send({t:'hello',name:myName})}catch(e){}}});
   }
-  $('connectBtn').addEventListener('click',function(){connectCode($('peerCode').value)});
-  $('peerCode').addEventListener('keydown',function(e){if(e.key==='Enter')connectCode($('peerCode').value)});
-  $('copyLink').addEventListener('click',function(){
-    var b=this;if(navigator.clipboard&&code)navigator.clipboard.writeText(linkFor(code)).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link'},1200)},function(){});
-  });
-  $('roomBtn').addEventListener('click',async function(){
-    var n=$('roomName').value.trim().toLowerCase();
-    if(n.length<4){setConn('Use at least 4 characters for the room name.',true);return}
-    if(!peer||!peer.open){setConn('Still getting ready. Try again in a moment.',true);return}
-    clearTimeout(hubTimer);isHub=false;members={};roster=[];
-    if(ctrl){var oc=ctrl;ctrl=null;try{oc.close()}catch(e){}}
-    if(hubPeer){var oh=hubPeer;hubPeer=null;try{oh.destroy()}catch(e){}}
-    renderDevices();
-    await setRoom('name:'+n,'Joined shared room.');
-    setConn('Joined room “'+n+'”. Devices that enter the same room name will appear above.');
-  });
+  function editing(on){nameEl.hidden=on;nameIn.hidden=!on;editBtn.textContent=on?'Save':'Edit';if(on){nameIn.value=myName;nameIn.focus();nameIn.select()}}
+  function commitName(){
+    var v=nameIn.value.trim().replace(/\s+/g,' ').slice(0,24);
+    if(!v){nameIn.focus();return}
+    if(v!==myName){
+      myName=v;try{localStorage.setItem(NAMEKEY,myName)}catch(e){}
+      nameEl.textContent=myName;$('meAv').textContent=initials(myName);announceName();toast('Device name changed to '+myName);
+    }
+    editing(false);
+  }
+  editBtn.addEventListener('click',function(){if(nameIn.hidden)editing(true);else commitName()});
+  nameIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();commitName()}else if(e.key==='Escape')editing(false)});
   start();
 })();
