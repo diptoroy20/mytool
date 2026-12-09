@@ -414,3 +414,5 @@ header .wrap{max-width:1100px}
 .nameinput{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:5px 10px;width:190px;max-width:100%}
 .nameinput[hidden]{display:none}
 .nameinput:focus{outline:3px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+
+.xwarn{background:#fff4d6;border:1px solid #e0a100;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px;color:#5a4300}

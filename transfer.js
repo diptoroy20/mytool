@@ -4,6 +4,17 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
+  var VER="2026-12-10b";
+  /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
+  var need=['myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
+  var missing=need.filter(function(i){return !document.getElementById(i)});
+  var vmeta=document.querySelector('meta[name="tbx-version"]');
+  if(missing.length||!vmeta||vmeta.content!==VER){
+    var warn=document.createElement('div');warn.className='xwarn';
+    warn.innerHTML='<b>Your browser is showing an older copy of this page.</b> Press <b>Ctrl + Shift + R</b> (Windows) or <b>Cmd + Shift + R</b> (Mac) to refresh it completely. On a phone, close the tab and open the site again.';
+    sec.insertBefore(warn,sec.firstChild);
+    if(missing.length)return;
+  }
   var TB=window.TB;
   /* STUN finds each device's public address. TURN relays data when a direct link is blocked.
      The free public TURN may be slow or stop working. For dependable use, replace it with your own
