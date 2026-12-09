@@ -1,7 +1,6 @@
-/* Send files between devices on the same Wi-Fi (no code needed), using WebRTC through PeerJS.
-   Devices that share the same public IP address find each other automatically. One of them acts as a
-   small "lobby" and shares the list of devices. Files themselves travel directly between devices.
-   A code or QR connection is kept as a backup. */
+/* One Click Sharing: send files between devices on the same Wi-Fi (WebRTC through PeerJS).
+   Devices sharing the same public IP find each other automatically. One device acts as a small lobby.
+   Incoming files are accepted automatically. Files sent together can be downloaded with one click. */
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
@@ -16,33 +15,57 @@
   var ADJ=['Calm','Brave','Quick','Bright','Happy','Lucky','Silent','Swift','Gentle','Clever'],ANI=['Falcon','Otter','Panda','Tiger','Eagle','Koala','Fox','Whale','Heron','Lynx'];
   var myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];
   var ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CH=65536;
-  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},pendingOut={},recv={},ack={},target=null,hubTimer=null,autoCode=null;
+  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0,autoCode=null;
   var m=location.hash.match(/^#connect=([A-Za-z0-9]{6})$/);if(m)autoCode=m[1].toUpperCase();
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
 
+  /* ---------- small helpers ---------- */
+  function initials(n){return n.split(' ').map(function(w){return w[0]}).join('').slice(0,2)}
+  function hue(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h}
+  $('meAv').textContent=initials(myName);
+  function toast(t){
+    var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);
+    requestAnimationFrame(function(){e.classList.add('on')});
+    setTimeout(function(){e.classList.remove('on');setTimeout(function(){e.remove()},300)},3600);
+  }
   var diagRows={};
   function diag(k,text,ok){
     var ul=$('diag');if(!ul)return;var li=diagRows[k];
     if(!li){li=document.createElement('li');diagRows[k]=li;ul.appendChild(li)}
     li.textContent=(ok===true?'✓ ':ok===false?'✗ ':'… ')+text;li.style.color=ok===false?'var(--err)':'';
   }
+  function setPill(state,text){var p=$('pill');p.className='pill '+state;$('myStatus').textContent=text;$('retryBtn').hidden=state!=='err'}
   function setNear(t,err){var e=$('nearStatus');e.textContent=t;e.className='status'+(err?' err':'')}
   function setConn(t,err){var e=$('connState');e.textContent=t;e.className='status'+(err?' err':'')}
-  function setMe(t,err){var e=$('myStatus');e.textContent=t;e.className=err?'err':''}
   function newCode(){var s='';for(var i=0;i<6;i++)s+=ALPH[Math.floor(Math.random()*ALPH.length)];return s}
   function linkFor(c){return location.href.split('#')[0]+'#connect='+c}
   function nameOf(id){if(conns[id]&&conns[id].name)return conns[id].name;for(var i=0;i<roster.length;i++)if(roster[i].id===id)return roster[i].name;return 'Another device'}
+  function mb(bytes,ms){return ms>300?(bytes/1048576/(ms/1000)).toFixed(1)+' MB/s':''}
 
-  /* ---------- own peer ---------- */
+  /* ---------- own peer, with automatic retry ---------- */
+  function resetNet(){
+    clearTimeout(hubTimer);clearTimeout(hintTimer);isHub=false;ctrl=null;members={};roster=[];roomId='';$('netTag').hidden=true;
+    if(hubPeer){try{hubPeer.destroy()}catch(e){}hubPeer=null}
+    renderDevices();
+  }
+  function scheduleRestart(){
+    clearTimeout(restartTimer);tries++;
+    var wait=Math.min(4000*tries,20000);
+    setPill('err','Cannot reach the connection service. Retrying…');
+    setNear('Cannot reach the connection service. Retrying automatically…',true);
+    restartTimer=setTimeout(start,wait);
+  }
   function start(){
-    if(!window.Peer){diag('lib','Connection library did not load (check internet, or that index.html lists the PeerJS script)',false);setMe('The connection library did not load. Check your internet and reload.',true);setNear('Not available right now.',true);return}
-    if(peer){try{peer.destroy()}catch(e){}}
+    clearTimeout(restartTimer);
+    if(!window.Peer){diag('lib','Connection library did not load (check internet and that index.html lists the PeerJS script)',false);setPill('err','Connection library did not load');setNear('Not available right now. Reload the page.',true);return}
     diag('lib','Connection library loaded',true);diag('service','Contacting connection service…');
+    setPill('search','Connecting…');resetNet();
+    if(peer){try{peer.destroy()}catch(e){}}
     code=newCode();myId='tbx-'+code;
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
-      $('myCode').textContent=code;setMe('Online');diag('service','Connection service reachable',true);
+      tries=0;$('myCode').textContent=code;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
       var q=$('qr');q.textContent='';
       try{var qr=qrcode(0,'M');qr.addData(linkFor(code));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}
       discover();
@@ -60,23 +83,70 @@
       Object.keys(pendingOut).forEach(function(k){if(msg.indexOf(k)>=0){var f=pendingOut[k];delete pendingOut[k];f(new Error('notfound'))}});
       return;
     }
-    if(['network','server-error','socket-error','socket-closed'].indexOf(e.type)>=0){diag('service','Connection service not reachable ('+e.type+')',false);setMe('Cannot reach the connection service. Check your internet.',true);setNear('Cannot reach the connection service. Check your internet and reload.',true)}
+    if(['network','server-error','socket-error','socket-closed'].indexOf(e.type)>=0){
+      diag('service','Connection service not reachable ('+e.type+')',false);
+      if(!peer||!peer.open)scheduleRestart();
+    }
   }
+  $('retryBtn').addEventListener('click',function(){tries=0;start()});
+  window.addEventListener('online',function(){if(!peer||!peer.open){tries=0;start()}});
 
   /* ---------- finding devices on the same Wi-Fi ---------- */
-  async function getIp(){
-    var urls=['https://api.ipify.org?format=json','https://api64.ipify.org?format=json'];
-    for(var i=0;i<urls.length;i++){try{var r=await fetch(urls[i]);var j=await r.json();if(j&&j.ip)return j.ip}catch(e){}}
-    return '';
+  /* Find this network's public address three ways at once (STUN first, then two web lookups).
+     STUN does not depend on any website, so ad blockers cannot stop it. */
+  function stunIp(){
+    return new Promise(function(res){
+      var done=false,pc,v4='',v6='';
+      function fin(v){if(done)return;done=true;try{pc.close()}catch(e){}res(v)}
+      try{
+        pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+        pc.createDataChannel('x');
+        pc.onicecandidate=function(e){
+          if(!e.candidate){fin(v4||v6);return}
+          var p=e.candidate.candidate.split(' ');
+          if(p.indexOf('srflx')>=0){if(p[4].indexOf(':')<0){v4=p[4];fin(v4)}else v6=p[4]}
+        };
+        pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).catch(function(){fin('')});
+        setTimeout(function(){fin(v4||v6)},5000);
+      }catch(e){fin('')}
+    });
+  }
+  function webIp(url,json){
+    return new Promise(function(res){
+      var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort();res('')},5000);
+      fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){return json?r.json().then(function(j){return j.ip}):r.text()})
+        .then(function(v){clearTimeout(t);res((v||'').trim())},function(){clearTimeout(t);res('')});
+    });
+  }
+  function detectIp(){
+    return new Promise(function(resolve){
+      var jobs=[['STUN',stunIp()],['ipify',webIp('https://api.ipify.org?format=json',true)],['icanhazip',webIp('https://ipv4.icanhazip.com',false)]],left=jobs.length,best=null;
+      jobs.forEach(function(j){j[1].then(function(ip){
+        if(ip){var r={ip:ip,how:j[0]};if(ip.indexOf(':')<0){resolve(r);return}if(!best)best=r}
+        if(--left===0)resolve(best);
+      })});
+    });
+  }
+  function v6prefix(ip){
+    var p=ip.split('::'),a=p[0]?p[0].split(':'):[],b=p[1]?p[1].split(':'):[],mid=[];
+    for(var i=0;i<8-a.length-b.length;i++)mid.push('0');
+    return a.concat(mid,b).slice(0,4).map(function(h){return parseInt(h||'0',16).toString(16)}).join(':');
+  }
+  var hintTimer=null;
+  async function setRoom(key,label){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tbx-room-v1|'+key));
+    roomId='tbxroom'+Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('').slice(0,16);
+    var tag=roomId.slice(-4).toUpperCase();$('netTag').textContent='Network '+tag;$('netTag').hidden=false;
+    diag('net',label+' Network tag: '+tag+' (devices that should see each other must show the same tag)',true);
+    tryHub();
+    clearTimeout(hintTimer);
+    hintTimer=setTimeout(function(){if(!roster.length)setNear('Still looking. Open this page on your other device on the same Wi-Fi, compare the Network tag on both screens, or join a shared room name below.',true)},20000);
   }
   async function discover(){
     setNear('Looking for devices on your Wi-Fi…');
-    var ip=await getIp();
-    if(!ip){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Use the code option below instead.',true);return}
-    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tbx-room-v1|'+ip));
-    roomId='tbxroom'+Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('').slice(0,16);
-    diag('net','Network detected. Network tag: '+roomId.slice(-4).toUpperCase()+' (devices on the same Wi-Fi must show the same tag)',true);
-    tryHub();
+    var r=await detectIp();
+    if(!r){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Join a shared room name below, or use the code option.',true);return}
+    await setRoom(r.ip.indexOf(':')<0?'v4:'+r.ip:'v6:'+v6prefix(r.ip),'Network detected ('+r.how+').');
   }
   function hubSoon(ms){clearTimeout(hubTimer);hubTimer=setTimeout(tryHub,ms)}
   function tryHub(){
@@ -114,27 +184,27 @@
   window.addEventListener('pagehide',function(){try{if(hubPeer)hubPeer.destroy();if(peer)peer.destroy()}catch(e){}});
 
   /* ---------- device cards ---------- */
-  function initials(n){return n.split(' ').map(function(w){return w[0]}).join('').slice(0,2)}
   function renderDevices(){
     var ids=roster.map(function(x){return x.id});
-    Object.keys(conns).forEach(function(k){if(conns[k].conn.open&&ids.indexOf(k)<0)ids.push(k)});
+    Object.keys(conns).forEach(function(k){if(conns[k].conn&&conns[k].conn.open&&ids.indexOf(k)<0)ids.push(k)});
     devs.textContent='';
     ids.forEach(function(id){
-      var b=document.createElement('button');b.type='button';b.className='dev';
-      var open=conns[id]&&conns[id].conn.open;
-      b.innerHTML='<span class="av"></span><b></b><small></small>';
-      b.querySelector('.av').textContent=initials(nameOf(id));
-      b.querySelector('b').textContent=nameOf(id);
-      b.querySelector('small').textContent=open?'Connected · tap to send':'Tap to send files';
+      var n=nameOf(id),h=hue(n),b=document.createElement('button');b.type='button';b.className='dev';
+      b.innerHTML='<span class="av"></span><b></b><small></small><span class="dot"></span>';
+      var av=b.querySelector('.av');av.textContent=initials(n);av.style.background='hsl('+h+' 70% 90%)';av.style.color='hsl('+h+' 55% 28%)';
+      b.querySelector('b').textContent=n;
+      var sm=b.querySelector('small'),idle='Tap or drop files to send';sm.textContent=idle;
       b.addEventListener('click',function(){target=id;xin.click()});
-      b.addEventListener('dragover',function(e){e.preventDefault();b.classList.add('over')});
-      b.addEventListener('dragleave',function(){b.classList.remove('over')});
-      b.addEventListener('drop',function(e){e.preventDefault();b.classList.remove('over');sendFiles(id,Array.prototype.slice.call(e.dataTransfer.files))});
+      b.addEventListener('dragover',function(e){e.preventDefault();b.classList.add('over');sm.textContent='Drop to send'});
+      b.addEventListener('dragleave',function(){b.classList.remove('over');sm.textContent=idle});
+      b.addEventListener('drop',function(e){e.preventDefault();b.classList.remove('over');sm.textContent=idle;sendFiles(id,Array.prototype.slice.call(e.dataTransfer.files))});
       devs.appendChild(b);
     });
+    $('radar').classList.toggle('found',ids.length>0);
+    $('emptyDev').hidden=ids.length>0||!peer||!peer.open;
     diag('devices',ids.length+' other device'+(ids.length===1?'':'s')+' found',ids.length?true:undefined);
-    if(ids.length)setNear(ids.length+' device'+(ids.length>1?'s':'')+' available. Tap one to send files.');
-    else if(roomId)setNear('No other devices found yet. Open this page on your other device while it is on the same Wi-Fi.');
+    if(ids.length){setPill('ok',ids.length+' device'+(ids.length>1?'s':'')+' nearby');setNear(ids.length+' device'+(ids.length>1?'s':'')+' available. Tap one to send files.')}
+    else if(roomId){if(peer&&peer.open){if(isHub||(ctrl&&ctrl.open))setPill('ok','Ready. Waiting for other devices');else setPill('search','Connecting to your network…')}setNear('No other devices found yet. Open this page on your other device.')}
   }
   xin.addEventListener('change',function(){var f=Array.prototype.slice.call(xin.files);xin.value='';if(target&&f.length)sendFiles(target,f)});
 
@@ -158,58 +228,104 @@
     });
   }
 
-  /* ---------- transfers ---------- */
-  function row(name,size,label){
+  /* ---------- transfer cards ---------- */
+  function makeCard(dir,title){
+    var none=list.querySelector('.xnone');if(none)none.remove();
+    var el=document.createElement('div');el.className='xb';
+    el.innerHTML='<div class="xbh"><span class="xdir"></span><b></b><span class="xsub"></span></div><ul class="files"></ul>';
+    el.querySelector('.xdir').textContent=dir==='up'?'↑':'↓';
+    el.querySelector('b').textContent=title;
+    list.insertBefore(el,list.firstChild);
+    var head=el.querySelector('.xbh');
+    return{el:el,head:head,ul:el.querySelector('.files'),sub:function(t){el.querySelector('.xsub').textContent=t}};
+  }
+  function addRow(ul,name,size){
     var li=document.createElement('li');
     function sp(c,t){var e=document.createElement('span');e.className=c;e.textContent=t;li.appendChild(e);return e}
-    sp('fn',name);sp('fs',TB.size(size));var st=sp('fst',label);list.insertBefore(li,list.firstChild);
-    return{li:li,st:st};
+    sp('fn',name);sp('fs',TB.size(size));var st=sp('fst','Waiting');
+    var bar=document.createElement('i');bar.className='xp';li.appendChild(bar);ul.appendChild(li);
+    return{li:li,st:st,bar:bar};
   }
-  function btnIn(li,text,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.style.padding='6px 14px';b.addEventListener('click',fn);li.appendChild(b);return b}
+  function headBtn(card,text,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.style.padding='7px 14px';b.addEventListener('click',fn);card.head.appendChild(b);return b}
+  function uniq(files){
+    var seen={};return files.map(function(f){var n=f.name;if(seen[n]){var d=n.lastIndexOf('.');n=d>0?n.slice(0,d)+' ('+seen[f.name]+')'+n.slice(d):n+' ('+seen[f.name]+')';seen[f.name]++}else seen[n]=1;return{name:n,blob:f.blob}});
+  }
 
+  /* ---------- receiving (automatic) ---------- */
   function onData(c,d){
     if(!d||!d.t)return;
+    var from=nameOf(c.peer);
     if(d.t==='hello'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].name=d.name;renderDevices();setConn('Connected to '+d.name+'.')}
     else if(d.t==='meta'){
-      var r=row(d.name,d.size,'From '+nameOf(c.peer)+'. Accept?'),btns=[];
-      function clear(){btns.forEach(function(b){b.remove()})}
-      btns.push(btnIn(r.li,'Accept','go',function(){clear();r.st.textContent='Receiving 0%';recv[d.id]={name:d.name,size:d.size,type:d.type,chunks:[],got:0,row:r};c.send({t:'ok',id:d.id})}));
-      btns.push(btnIn(r.li,'Decline','go ghost',function(){clear();r.st.textContent='Declined';c.send({t:'no',id:d.id})}));
+      var bt=batches[d.batch];
+      if(!bt){
+        bt=batches[d.batch]={card:makeCard('down',(d.bn>1?d.bn+' files':'1 file')+' from '+from),total:d.bn,done:0,files:[]};
+        bt.card.sub('Receiving…');
+        if(d.bn>1){
+          bt.zipBtn=headBtn(bt.card,'Download all (ZIP)','go',function(){
+            var z=new JSZip();uniq(bt.files).forEach(function(f){z.file(f.name,f.blob)});
+            z.generateAsync({type:'blob'}).then(function(b){TB.download(b,'files-from-'+from.replace(/\s+/g,'-')+'.zip')});
+          });
+          bt.sepBtn=headBtn(bt.card,'Save separately','go ghost',function(){
+            bt.files.reduce(function(p,f,i){return p.then(function(){TB.download(f.blob,f.name);return TB.sleep(700)})},Promise.resolve());
+          });
+          bt.zipBtn.disabled=bt.sepBtn.disabled=true;
+        }
+      }
+      var r=addRow(bt.card.ul,d.name,d.size);r.st.textContent='Receiving 0%';
+      recv[d.id]={name:d.name,size:d.size,type:d.type,chunks:[],got:0,r:r,bt:bt,t0:Date.now(),from:from};
     }
-    else if(d.t==='ok'||d.t==='no'){if(ack[d.id]){var f=ack[d.id];delete ack[d.id];f(d.t==='ok')}}
-    else if(d.t==='chunk'){var x=recv[d.id];if(!x)return;x.chunks.push(d.d);x.got+=d.d.byteLength;x.row.st.textContent='Receiving '+Math.min(100,Math.round(x.got/Math.max(1,x.size)*100))+'%'}
+    else if(d.t==='chunk'){
+      var x=recv[d.id];if(!x)return;x.chunks.push(d.d);x.got+=d.d.byteLength;
+      var p=Math.min(100,Math.round(x.got/Math.max(1,x.size)*100));
+      x.r.st.textContent='Receiving '+p+'%'+(mb(x.got,Date.now()-x.t0)?' · '+mb(x.got,Date.now()-x.t0):'');x.r.bar.style.width=p+'%';
+    }
     else if(d.t==='end'){
       var y=recv[d.id];if(!y)return;
       var blob=new Blob(y.chunks,{type:y.type||'application/octet-stream'});
-      y.row.st.textContent='Received';y.row.st.className='fst good';
-      btnIn(y.row.li,'Save','go',function(){TB.download(blob,y.name)});
+      y.r.st.textContent='Received';y.r.st.className='fst good';y.r.bar.style.width='100%';
+      var b=document.createElement('button');b.type='button';b.className='go';b.textContent='Save';b.style.padding='6px 14px';
+      b.addEventListener('click',function(){TB.download(blob,y.name)});y.r.li.appendChild(b);
+      y.bt.files.push({name:y.name,blob:blob});y.bt.done++;
+      y.bt.card.sub(y.bt.done+' of '+y.bt.total+' received');
+      if($('autosave').checked&&y.bt.total===1)TB.download(blob,y.name);
+      if(y.bt.done===y.bt.total){
+        y.bt.card.sub(y.bt.total>1?'All '+y.bt.total+' files received':'Received');
+        if(y.bt.zipBtn){y.bt.zipBtn.disabled=y.bt.sepBtn.disabled=false;
+          if($('autosave').checked)y.bt.zipBtn.click()}
+        toast('Received '+(y.bt.total>1?y.bt.total+' files':y.name)+' from '+y.from);
+      }
       delete recv[d.id];
     }
   }
+
+  /* ---------- sending ---------- */
   async function sendFiles(id,files){
+    if(!files.length)return;
     var c;
     try{c=await getConn(id)}catch(e){
       setNear(e&&e.message==='notfound'?'That device is no longer online.':'Could not connect to that device. Try the same Wi-Fi, turn off any VPN, or use the code option below.',true);return;
     }
-    for(var i=0;i<files.length;i++)await sendFile(c,files[i],nameOf(id));
+    var to=nameOf(id),bid=Math.random().toString(36).slice(2),n=files.length,sent=0;
+    var card=makeCard('up',(n>1?n+' files':'1 file')+' to '+to);card.sub('Sending…');
+    for(var i=0;i<n;i++){if(await sendFile(c,files[i],bid,n,card))sent++;card.sub(sent+' of '+n+' sent')}
+    card.sub(sent===n?(n>1?'All '+n+' files sent':'Sent'):sent+' of '+n+' sent');
+    if(sent)toast('Sent '+(n>1?sent+' files':files[0].name)+' to '+to);
   }
-  async function sendFile(c,f,to){
-    var id=Math.random().toString(36).slice(2),r=row(f.name,f.size,'Waiting for '+to+' to accept…');
+  async function sendFile(c,f,bid,n,card){
+    var id=Math.random().toString(36).slice(2),r=addRow(card.ul,f.name,f.size),t0=Date.now();
     try{
-      var accepted=await new Promise(function(res){
-        ack[id]=res;c.send({t:'meta',id:id,name:f.name,size:f.size,type:f.type});
-        setTimeout(function(){if(ack[id]){delete ack[id];res(false)}},120000);
-      });
-      if(!accepted){r.st.textContent='Declined or no answer';r.st.className='fst bad';return}
+      c.send({t:'meta',id:id,batch:bid,bn:n,name:f.name,size:f.size,type:f.type});
       for(var o=0;o<f.size;o+=CH){
         var buf=await f.slice(o,o+CH).arrayBuffer();
         while(c.dataChannel&&c.dataChannel.bufferedAmount>4000000)await TB.sleep(40);
         if(!c.open)throw new Error('closed');
         c.send({t:'chunk',id:id,d:buf});
-        r.st.textContent='Sending '+Math.min(100,Math.round((o+CH)/Math.max(1,f.size)*100))+'%';
+        var p=Math.min(100,Math.round((o+CH)/Math.max(1,f.size)*100)),sp=mb(o+CH,Date.now()-t0);
+        r.st.textContent='Sending '+p+'%'+(sp?' · '+sp:'');r.bar.style.width=p+'%';
       }
-      c.send({t:'end',id:id});r.st.textContent='Sent';r.st.className='fst good';
-    }catch(e){r.st.textContent='Failed';r.st.className='fst bad'}
+      c.send({t:'end',id:id});r.st.textContent='Sent';r.st.className='fst good';r.bar.style.width='100%';return true;
+    }catch(e){r.st.textContent='Failed';r.st.className='fst bad';return false}
   }
 
   /* ---------- backup: connect with a code ---------- */
@@ -227,6 +343,17 @@
   $('peerCode').addEventListener('keydown',function(e){if(e.key==='Enter')connectCode($('peerCode').value)});
   $('copyLink').addEventListener('click',function(){
     var b=this;if(navigator.clipboard&&code)navigator.clipboard.writeText(linkFor(code)).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link'},1200)},function(){});
+  });
+  $('roomBtn').addEventListener('click',async function(){
+    var n=$('roomName').value.trim().toLowerCase();
+    if(n.length<4){setConn('Use at least 4 characters for the room name.',true);return}
+    if(!peer||!peer.open){setConn('Still getting ready. Try again in a moment.',true);return}
+    clearTimeout(hubTimer);isHub=false;members={};roster=[];
+    if(ctrl){var oc=ctrl;ctrl=null;try{oc.close()}catch(e){}}
+    if(hubPeer){var oh=hubPeer;hubPeer=null;try{oh.destroy()}catch(e){}}
+    renderDevices();
+    await setRoom('name:'+n,'Joined shared room.');
+    setConn('Joined room “'+n+'”. Devices that enter the same room name will appear above.');
   });
   start();
 })();
