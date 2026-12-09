@@ -3,26 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dipto Toolbox: free PDF tools</title>
-<meta name="description" content="Free personal tools. Convert PDF to Excel, Word, text, HTML, CSV and images in your browser.">
+<title>Dipto Toolbox: free PDF, converter and file sharing tools</title>
+<meta name="description" content="Free online toolbox: PDF tools, GSM to OZ and ligne to mm converters, and one-click file sharing between devices. Runs in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="wrap">
-  <button class="brand" data-t="home" aria-label="Go to home"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span><span class="bname">Dipto Toolbox<small>Free PDF tools</small></span></button>
+  <button class="brand" data-t="home" aria-label="Go to home"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span><span class="bname">Dipto Toolbox<small>Free online tools</small></span></button>
   <nav aria-label="Tools">
     <button class="tab on" data-t="home">Home</button>
-    <button class="tab" data-t="calc">Calculators</button>
   </nav>
 </div></header>
 <main><div class="wrap layout"><aside id="sidebar" aria-label="All PDF tools"></aside><div class="content">
 
 <section class="tool" id="t-home">
   <div class="hero">
-    <small>Free · Private · No sign-up</small>
-    <h1>All the PDF tools you need.</h1>
-    <p>Merge, split, rotate, convert and edit PDFs, plus handy calculators. Everything runs inside your browser, so your files never leave your device.</p>
+    <div class="hcopy">
+      <small>Free · Private · No sign-up</small>
+      <h1><span class="rot" id="rot">Merge PDFs</span> in&nbsp;seconds.</h1>
+      <p>One free toolbox for everyday work: PDF tools, fabric and button size converters, and one-click file sharing between your devices. Everything runs in your browser, so your files stay with you.</p>
+      <div class="hcta"><button class="go" id="ctaTools" type="button">Explore PDF tools</button><button class="go ghost" id="ctaConv" type="button">Open converters</button><button class="go ghost" id="ctaShare" type="button">Share files</button></div>
+      <ul class="hchips"><li>Files stay with you</li><li>No sign-up</li><li>Phone and computer</li></ul>
+    </div>
+    <div class="orbit" aria-hidden="true">
+      <div class="ring r1"></div><div class="ring r2"></div>
+      <div class="spin">
+        <div class="sat" style="--a:0deg;--r:128px"><b style="--c:#217346">XLS</b></div><div class="sat" style="--a:90deg;--r:128px"><b style="--c:#2b579a">DOC</b></div><div class="sat" style="--a:180deg;--r:128px"><b style="--c:#f5b400">JPG</b></div><div class="sat" style="--a:270deg;--r:128px"><b style="--c:#e8710a">HTM</b></div>
+      </div>
+      <div class="spin back">
+        <div class="sat" style="--a:30deg;--r:80px"><b style="--c:#d1497a">GSM</b></div><div class="sat" style="--a:150deg;--r:80px"><b style="--c:#7a4fd1">mm</b></div><div class="sat" style="--a:270deg;--r:80px"><b style="--c:#0f9bb0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7z"/><path d="M21 3 10 13"/></svg></b></div>
+      </div><div class="sat" style="--a:225deg;--r:80px"><b style="--c:#0f9bb0">CSV</b></div>
+      </div>
+      <div class="core"><i></i><b>PDF</b><span></span><span></span><span></span></div>
+    </div>
   </div>
   <div id="toolGrid"></div>
   <div class="facts">
@@ -55,7 +69,7 @@
   <ul class="files" aria-live="polite"></ul>
   <div class="opts">
     <label>Convert to <select class="fmt">
-      <option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="png">Images (.png in a .zip)</option>
+      <option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="jpg">Images (.jpg in a .zip)</option><option value="png">Images (.png in a .zip)</option>
     </select></label>
     <button class="go" disabled>Convert all and save</button>
   </div>
@@ -67,9 +81,11 @@
   <h2>GSM ↔ OZ Converter</h2>
   <p class="sub">Convert fabric weight between grams per square meter (GSM) and ounces per square yard (OZ). Type in either box and the other updates instantly.</p>
   <div class="calc">
-    <label class="field"><span>GSM (g/m²)</span><input id="gsm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 180"></label>
-    <span class="arrow" aria-hidden="true">⇄</span>
-    <label class="field"><span>OZ (oz/yd²)</span><input id="oz" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 5.31"></label>
+    <div class="seg" role="group" aria-label="Conversion direction"><button type="button" id="gsmF" class="on" aria-pressed="true">GSM → OZ</button><button type="button" id="gsmR" aria-pressed="false">OZ → GSM</button></div>
+    <label class="field fa"><span>GSM (g/m²) <em class="role"></em></span><input id="gsm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 180"></label>
+    <button class="swap" id="gsmSwap" type="button" aria-label="Reverse the conversion direction" title="Reverse direction">⇄</button>
+    <label class="field fb"><span>OZ (oz/yd²) <em class="role"></em></span><input id="oz" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 5.31"></label>
+    <div class="live" id="gsmLive" aria-live="polite">Type a value to see the calculation.</div>
   </div>
   <div class="opts">
     <button class="go ghost" id="calcClear" type="button">Clear</button>
@@ -100,9 +116,11 @@
   <h2>Button Ligne ↔ MM Converter</h2>
   <p class="sub">Convert button size between ligne (L) and millimeters (mm). Type in either box and the other updates instantly.</p>
   <div class="calc">
-    <label class="field"><span>Ligne (L)</span><input id="ligne" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 24"></label>
-    <span class="arrow" aria-hidden="true">⇄</span>
-    <label class="field"><span>Millimeters (mm)</span><input id="mm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 15.24"></label>
+    <div class="seg" role="group" aria-label="Conversion direction"><button type="button" id="ligneF" class="on" aria-pressed="true">Ligne → MM</button><button type="button" id="ligneR" aria-pressed="false">MM → Ligne</button></div>
+    <label class="field fa"><span>Ligne (L) <em class="role"></em></span><input id="ligne" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 24"></label>
+    <button class="swap" id="ligneSwap" type="button" aria-label="Reverse the conversion direction" title="Reverse direction">⇄</button>
+    <label class="field fb"><span>Millimeters (mm) <em class="role"></em></span><input id="mm" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 15.24"></label>
+    <div class="live" id="ligneLive" aria-live="polite">Type a value to see the calculation.</div>
   </div>
   <div class="opts">
     <button class="go ghost" id="ligneClear" type="button">Clear</button>
@@ -129,16 +147,21 @@
 </section>
 
 <section class="tool" id="t-transfer" hidden>
-  <h2>Send Files Between Devices</h2>
-  <p class="sub">Open this page on your devices while they are on the same Wi-Fi. They appear below on their own, with no code needed. Tap a device to send files.</p>
-  <div class="mecard"><span class="av" aria-hidden="true">You</span><div class="me"><b id="myName">…</b><span id="myStatus">Getting ready…</span></div></div>
-  <h3 class="xh">Devices on your Wi-Fi</h3>
-  <div id="nearStatus" class="status" role="status">Getting ready…</div>
+  <div class="xhero">
+    <div class="radar" id="radar" aria-hidden="true"><span></span><span></span><span></span><div class="me-av" id="meAv">··</div></div>
+    <div class="xinfo">
+      <h2>One Click Sharing</h2>
+      <p class="sub">Open this page on your devices while they are on the same Wi-Fi. They appear below on their own. Tap a device and pick files. Incoming files are received automatically.</p>
+      <div class="mepill"><b id="myName">…</b><span class="pill search" id="pill"><i></i><span id="myStatus">Getting ready…</span></span><button class="go ghost" id="retryBtn" type="button" hidden>Retry now</button></div>
+    </div>
+  </div>
+  <div class="xrow"><h3>Devices on your Wi-Fi</h3><span id="nearStatus" class="status" role="status">Getting ready…</span></div>
   <div id="devices" class="devices"></div>
-  <details class="manual"><summary>Connection details (for troubleshooting)</summary><ul class="guide" id="diag" style="margin-top:12px"></ul></details>
+  <div class="emptydev" id="emptyDev" hidden><b>No other devices yet</b><span>Open this page on your phone or another computer that is on the same Wi-Fi. It will show up here in a few seconds.</span></div>
   <input type="file" id="xin" multiple hidden>
-  <h3 class="xh">Transfers</h3>
-  <ul class="files" id="xfers" aria-live="polite"></ul>
+  <div class="xhead"><h3>Transfers</h3><label class="auto"><input type="checkbox" id="autosave"> Save received files automatically</label></div>
+  <div id="xfers" class="xlist"><p class="xnone">Nothing sent or received yet. Files you send together can be downloaded with one click on the other device.</p></div>
+  <details class="manual"><summary>Connection details (for troubleshooting)</summary><ul class="guide" id="diag" style="margin-top:12px"></ul></details>
   <details class="manual">
     <summary>Can’t see your device? Connect with a code or QR instead</summary>
     <div class="tgrid">
@@ -156,7 +179,7 @@
       </div>
     </div>
   </details>
-  <p class="note">Devices on the same Wi-Fi network find each other automatically. You must accept each incoming file, and files go straight between devices without being stored on a server. Some networks (guest Wi-Fi, offices, schools) block devices from seeing each other. Use the code option if that happens.</p>
+  <p class="note">Devices on the same Wi-Fi find each other automatically, and files go straight between them without being stored on a server. Because incoming files are accepted automatically, only use this on networks you trust. Some networks (guest Wi-Fi, offices, schools) stop devices from seeing each other. Use the code option if that happens.</p>
 </section>
 
 </div></div></main>
@@ -170,11 +193,11 @@
       </div>
       <div>
         <h4>Explore</h4>
-        <button class="flink" data-t="home">All PDF tools</button>
+        <button class="flink" data-t="home">All tools</button>
         <button class="flink" data-t="excel">PDF to Excel</button>
         <button class="flink" data-t="docs">PDF to Documents</button>
         <button class="flink" data-t="calc">GSM ↔ OZ Calculator</button>
-        <button class="flink" data-t="transfer">Send Files Between Devices</button>
+        <button class="flink" data-t="transfer">One Click Sharing</button>
         <button class="flink" data-t="ligne">Button Ligne ↔ MM</button>
         <span class="flink dim">More coming soon</span>
       </div>

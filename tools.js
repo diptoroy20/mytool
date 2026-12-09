@@ -14,7 +14,7 @@
     doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
     home:'<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
     button:'<circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r=".8"/><circle cx="14.5" cy="10" r=".8"/><circle cx="9.5" cy="14" r=".8"/><circle cx="14.5" cy="14" r=".8"/>',
-    share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+    share:'<path d="M21 3 3 10l7 3 3 7z"/><path d="M21 3 10 13"/>',
     calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>'
   };
 
@@ -196,47 +196,114 @@
   ALL.splice(4,0,
     {group:'Convert to PDF',id:'__',title:'',desc:'',icon:''});
   ALL=ALL.filter(function(x){return x.id!=='__'});
-  ALL.push({group:'Share files',id:'transfer',title:'Send Files Between Devices',desc:'Send files between your phone and computer on the same Wi-Fi. No code needed.',icon:'share'},
+  ALL.push({group:'Share files',id:'transfer',title:'One Click Sharing',desc:'Send files between your phone and computer on the same Wi-Fi. No code needed.',icon:'share'},
            {group:'Convert from PDF',id:'excel',title:'PDF to Excel',desc:'Pull tables and lists from PDFs into spreadsheets.',icon:'xls'},
            {group:'Convert from PDF',id:'docs',title:'PDF to Documents',desc:'Turn PDFs into Word, text, HTML, CSV or images.',icon:'doc'},
            {group:'Calculators',id:'calc',title:'GSM ↔ OZ Calculator',desc:'Convert fabric weight between GSM and ounces per square yard.',icon:'calc'},
            {group:'Calculators',id:'ligne',title:'Button Ligne ↔ MM',desc:'Convert button size between ligne (L) and millimeters.',icon:'button'});
+  var GC={'Organize PDF':'#2f6fed','Convert from PDF':'#1f8a6e','Convert to PDF':'#d9822b','Edit PDF':'#7a4fd1','Share files':'#0f9bb0','Calculators':'#d1497a'};
   var order=['Organize PDF','Convert from PDF','Convert to PDF','Edit PDF','Share files','Calculators'],grid=document.getElementById('toolGrid');
   order.forEach(function(g){
     var list=ALL.filter(function(x){return x.group===g});if(!list.length)return;
     var h=document.createElement('h3');h.className='grp';h.textContent=g;grid.appendChild(h);
     var c=document.createElement('div');c.className='cards';
     list.forEach(function(x){
-      var b=document.createElement('button');b.className='card';b.type='button';
+      var b=document.createElement('button');b.className='card';b.type='button';b.style.setProperty('--g',GC[g]);
       b.innerHTML='<div class="ic">'+svg(IC[x.icon])+'</div><h3>'+x.title+'</h3><p>'+x.desc+'</p><span class="go-link">Open tool →</span>';
       b.addEventListener('click',function(){TB.show(x.id)});c.appendChild(b);
     });
     grid.appendChild(c);
   });
 
-  /* ---------- left sidebar: ALL PDF TOOLS ---------- */
+  /* ---------- horizontal tools bar with mega menu ---------- */
   var sb=document.getElementById('sidebar');
   if(sb){
-    var head=document.createElement('button');head.type='button';head.className='sbhead';head.setAttribute('aria-expanded','false');
-    head.innerHTML='<span>☰</span> ALL PDF TOOLS';
-    head.addEventListener('click',function(){var o=sb.classList.toggle('open');head.setAttribute('aria-expanded',o)});
-    sb.appendChild(head);
-    var box=document.createElement('div');box.className='sblist';sb.appendChild(box);
-    function link(id,title,icon,small){
-      var b=document.createElement('button');b.type='button';b.className='sblink';b.dataset.id=id;
-      b.innerHTML=svg(IC[icon]).replace('width="24" height="24"','width="18" height="18"')+'<span>'+title+'</span>';
-      b.addEventListener('click',function(){TB.show(id)});return b;
+    var CHIP={jpg:['JPG','#f5b400'],doc:['DOC','#2b579a'],ppt:['PPT','#d24726'],xls:['XLS','#217346'],htm:['HTM','#e8710a'],txt:['TXT','#6b7a90']};
+    var MEGA=[
+      {h:'Organize PDF',c:'#2f6fed',items:[{t:'Merge PDF',id:'merge',ic:'merge'},{t:'Split PDF',id:'split',ic:'split'},{t:'Remove pages',id:'remove',ic:'remove'},{t:'Rotate PDF',id:'rotate',ic:'rotate'}]},
+      {h:'Convert to PDF',items:[{t:'JPG to PDF',id:'img2pdf',ch:'jpg'},{t:'WORD to PDF',ch:'doc',soon:1},{t:'POWERPOINT to PDF',ch:'ppt',soon:1},{t:'EXCEL to PDF',ch:'xls',soon:1},{t:'HTML to PDF',ch:'htm',soon:1}]},
+      {h:'Convert from PDF',items:[{t:'PDF to JPG',id:'docs',p:'jpg',ch:'jpg'},{t:'PDF to WORD',id:'docs',p:'docx',ch:'doc'},{t:'PDF to EXCEL',id:'excel',ch:'xls'},{t:'PDF to TEXT',id:'docs',p:'txt',ch:'txt'},{t:'PDF to HTML',id:'docs',p:'html',ch:'htm'},{t:'PDF to POWERPOINT',ch:'ppt',soon:1}]},
+      {h:'Edit PDF',c:'#7a4fd1',items:[{t:'Add page numbers',id:'pagenum',ic:'num'},{t:'Add watermark',id:'watermark',ic:'water'}]}
+    ];
+    var CONV=[{t:'GSM ↔ OZ Calculator',id:'calc',ic:'calc'},{t:'Button Ligne ↔ MM',id:'ligne',ic:'button'}];
+    var ICONS={
+      grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      exch:'<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>'
+    };
+    function small(p){return svg(p).replace('width="24" height="24"','width="18" height="18"')}
+    function item(it,color){
+      var b=document.createElement(it.soon?'div':'button'),chip;
+      b.className='mi-row'+(it.soon?' soon':'');
+      if(it.ch)chip='<span class="mi" style="--c:'+CHIP[it.ch][1]+'">'+CHIP[it.ch][0]+'</span>';
+      else chip='<span class="mi mi-i" style="--c:'+(color||'#2f6fed')+'">'+small(IC[it.ic])+'</span>';
+      b.innerHTML=chip+'<span>'+it.t+'</span>'+(it.soon?'<em class="sn">Soon</em>':'');
+      if(!it.soon){
+        b.type='button';b.dataset.id=it.id;
+        b.addEventListener('click',function(){
+          TB.show(it.id);
+          if(it.p){var s=document.querySelector('#t-docs .fmt');s.value=it.p;s.dispatchEvent(new Event('input',{bubbles:true}));
+            document.querySelectorAll('#sidebar [data-id="docs"]').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}
+        });
+      }
+      return b;
     }
-    box.appendChild(link('home','Home','home'));
-    var folderIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-    order.forEach(function(g,gi){
-      var list=ALL.filter(function(x){return x.group===g});if(!list.length)return;
-      if(g==='Share files'){var hr=document.createElement('div');hr.className='sbsep';hr.textContent='Other tools';box.appendChild(hr)}
-      var d=document.createElement('details');d.open=gi===0;
-      var sm=document.createElement('summary');sm.innerHTML=folderIcon+'<span>'+g+'</span><em>'+list.length+'</em>';d.appendChild(sm);
-      list.forEach(function(x){d.appendChild(link(x.id,x.title,x.icon))});
-      box.appendChild(d);
+    var box=document.createElement('div');box.className='sblist';sb.appendChild(box);
+    var bar=document.createElement('div');bar.className='sbsearch';
+    bar.innerHTML='<input type="search" placeholder="Search tools…" aria-label="Search tools" autocomplete="off"><div class="sbresults" hidden></div>';
+    box.appendChild(bar);
+    var q=bar.querySelector('input'),res=bar.querySelector('.sbresults');
+    var folders=[];
+    function folder(name,icon,color,mega,build){
+      var d=document.createElement('details');d.style.setProperty('--g',color);if(mega)d.className='megad';
+      var sm=document.createElement('summary');sm.innerHTML='<i class="fi">'+small(icon)+'</i><span>'+name+'</span>';d.appendChild(sm);
+      var dd=document.createElement('div');dd.className='dd'+(mega?' mega':'');build(dd);d.appendChild(dd);
+      d.addEventListener('toggle',function(){if(d.open)folders.forEach(function(o){if(o!==d)o.open=false})});
+      box.appendChild(d);folders.push(d);
+    }
+    folder('ALL PDF TOOLS',ICONS.grid,'#2f6fed',true,function(dd){
+      MEGA.forEach(function(col){
+        var c=document.createElement('div');c.className='mcol';var h=document.createElement('h4');h.textContent=col.h;c.appendChild(h);
+        col.items.forEach(function(it){c.appendChild(item(it,col.c))});dd.appendChild(c);
+      });
     });
+    folder('ALL CONVERTERS',ICONS.exch,'#d1497a',false,function(dd){CONV.forEach(function(it){dd.appendChild(item(it,'#d1497a'))})});
+    var sh=ALL.filter(function(x){return x.group==='Share files'})[0];
+    var shareItem=item({t:'One Click Sharing',id:sh.id,ic:sh.icon},'#0f9bb0');shareItem.classList.add('sbtop');box.appendChild(shareItem);
+
+    var flat=[];
+    MEGA.forEach(function(col){col.items.forEach(function(it){if(!it.soon)flat.push({it:it,c:col.c})})});
+    CONV.forEach(function(it){flat.push({it:it,c:'#d1497a'})});
+    flat.push({it:{t:'One Click Sharing',id:sh.id,ic:sh.icon},c:'#0f9bb0'});
+    function closeAll(){folders.forEach(function(d){d.open=false});res.hidden=true}
+    q.addEventListener('input',function(){
+      var v=q.value.trim().toLowerCase();res.textContent='';
+      if(!v){res.hidden=true;return}
+      folders.forEach(function(d){d.open=false});
+      var found=flat.filter(function(x){return(x.it.t+' '+x.it.id).toLowerCase().indexOf(v)>=0});
+      if(!found.length){var p=document.createElement('p');p.className='sbempty';p.textContent='No tools match your search.';res.appendChild(p)}
+      found.forEach(function(x){var b=item(x.it,x.c);b.addEventListener('click',function(){q.value='';res.hidden=true});res.appendChild(b)});
+      res.hidden=false;
+    });
+    document.addEventListener('click',function(e){if(!sb.contains(e.target))closeAll()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
     TB.show('home');
   }
+
+  /* ---------- home hero: rotating word and buttons ---------- */
+  (function(){
+    var r=document.getElementById('rot');if(!r)return;
+    var words=['Merge PDFs','Split PDFs','Convert PDF to Word','Convert GSM to OZ','Convert ligne to mm','Share files'],i=0;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      setInterval(function(){i=(i+1)%words.length;r.classList.remove('swap');void r.offsetWidth;r.textContent=words[i];r.classList.add('swap')},2200);
+    }
+    document.getElementById('ctaTools').addEventListener('click',function(){
+      window.scrollTo({top:0,behavior:'smooth'});
+      var d=document.querySelector('#sidebar details.megad');if(d)d.open=true;
+    });
+    document.getElementById('ctaConv').addEventListener('click',function(){
+      window.scrollTo({top:0,behavior:'smooth'});
+      var d=document.querySelector('#sidebar details:not(.megad)');if(d)d.open=true;
+    });
+    document.getElementById('ctaShare').addEventListener('click',function(){TB.show('transfer')});
+  })();
 })();
