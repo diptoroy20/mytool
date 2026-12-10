@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="tbx-version" content="2026-12-10b">
+<meta name="tbx-version" content="2026-12-10f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dipto Toolbox: free PDF, converter and file sharing tools</title>
 <meta name="description" content="Free online toolbox: PDF tools, GSM to OZ and ligne to mm converters, and one-click file sharing between devices. Runs in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2026-12-10b">
+<link rel="stylesheet" href="style.css?v=2026-12-10f">
 </head>
 <body>
 <header><div class="wrap">
@@ -164,6 +164,38 @@
   <p class="note">Devices on the same Wi-Fi find each other automatically, and files go straight between them without being stored on a server. Because incoming files are accepted automatically, only use this on networks you trust. Some networks (guest Wi-Fi, offices, schools) stop devices from seeing each other. If that happens here, try a different Wi-Fi network.</p>
 </section>
 
+<section class="tool" id="t-cons" hidden>
+  <h2>Consumption Converter</h2>
+  <p class="sub">Find the new fabric consumption when the width changes, then adjust it for shrinkage. Results appear as you type.</p>
+  <div class="ccard">
+    <div class="chead">CONSUMPTION</div>
+    <div class="ctab">
+      <label for="cOldW">Old width</label><div class="u"><input id="cOldW" type="number" inputmode="decimal" min="0" step="any" aria-label="Old width"><em>Inch</em></div>
+      <label for="cOldC">Old consumption</label><div class="u"><input id="cOldC" type="number" inputmode="decimal" min="0" step="any" aria-label="Old consumption"><em>Yds</em></div>
+      <label for="cNewW">New width</label><div class="u"><input id="cNewW" type="number" inputmode="decimal" min="0" step="any" aria-label="New width"><em>Inch</em></div>
+      <span class="lab">New consumption</span><div class="u"><div class="out" id="cNewC">—</div><em>Yds</em></div>
+    </div>
+    <div class="live" id="cLive1" aria-live="polite">Type the old width, old consumption and new width.</div>
+  </div>
+  <div class="ccard">
+    <div class="chead">INCLUDING SHRINKAGE</div>
+    <div class="stab">
+      <span></span><span class="h">Length</span><span class="h">Width</span>
+      <b>Old<small> shrinkage</small></b><div class="u"><input id="sOldL" type="number" inputmode="decimal" min="0" step="any" aria-label="Old length shrinkage"><em>%</em></div><div class="u"><input id="sOldW" type="number" inputmode="decimal" min="0" step="any" aria-label="Old width shrinkage"><em>%</em></div>
+      <b>New<small> shrinkage</small></b><div class="u"><input id="sNewL" type="number" inputmode="decimal" min="0" step="any" aria-label="New length shrinkage"><em>%</em></div><div class="u"><input id="sNewW" type="number" inputmode="decimal" min="0" step="any" aria-label="New width shrinkage"><em>%</em></div>
+    </div>
+    <div hidden><span id="sOldT"></span><span id="sOldR"></span><span id="sNewT"></span><span id="sNewR"></span></div>
+    <div class="fin">
+      <div><span class="lab"><span id="fromLab">Consumption (from above)</span><button class="mini" id="fromReset" type="button" hidden>↺ Use from above</button></span><div class="u"><input id="fromC" type="number" inputmode="decimal" min="0" step="any" aria-label="Consumption used for the final result"><em>Yds</em></div></div>
+      <span class="arr" aria-hidden="true">→</span>
+      <div class="final"><span class="lab">Final consumption</span><div class="u"><div class="out" id="finalC">—</div><em>Yds</em></div></div>
+    </div>
+    <div class="live" id="cLive2" aria-live="polite">Fill in the consumption section first, or type a consumption in the box.</div>
+  </div>
+  <div class="opts"><button class="go ghost" id="cClear" type="button">Clear all</button><button class="go" id="cCopy" type="button">Copy result</button></div>
+  <p class="note">The “Consumption” box fills itself from the result above. You can also type your own number in it, and the final result will use that. Empty shrinkage boxes count as 0%. Length and width shrinkage are added together, then subtracted from 1.</p>
+</section>
+
 </div></div></main>
 <footer>
   <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48V24C240 0 480 0 720 20s480 24 720 4v24z" fill="currentColor"/></svg>
@@ -181,18 +213,19 @@
         <button class="flink" data-t="calc">GSM ↔ OZ Calculator</button>
         <button class="flink" data-t="transfer">One Click Sharing</button>
         <button class="flink" data-t="ligne">Button Ligne ↔ MM</button>
+        <button class="flink" data-t="cons">Consumption Converter</button>
         <span class="flink dim">More coming soon</span>
       </div>
       <div>
         <h4>Good to know</h4>
         <ul>
-          <li>Files never leave your browser</li>
+          <li>Files are never stored on a server</li>
           <li>Free, with no sign-up</li>
           <li>Works on phone and computer</li>
         </ul>
       </div>
     </div>
-    <div class="wrap fbottom"><span>© 2026 Dipto Toolbox. All rights reserved. · Version 2026-12-10b</span><button class="flink" data-t="home">Back to home ↑</button></div>
+    <div class="wrap fbottom"><span>© 2026 Dipto Toolbox. All rights reserved. · Version 2026-12-10f</span><button class="flink" data-t="home">Back to home ↑</button></div>
   </div>
 </footer>
 
@@ -201,8 +234,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="script.js?v=2026-12-10b"></script>
-<script src="tools.js?v=2026-12-10b"></script>
-<script src="transfer.js?v=2026-12-10b"></script>
+<script src="script.js?v=2026-12-10f"></script>
+<script src="tools.js?v=2026-12-10f"></script>
+<script src="transfer.js?v=2026-12-10f"></script>
 </body>
 </html>

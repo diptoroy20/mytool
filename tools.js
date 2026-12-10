@@ -15,6 +15,7 @@
     home:'<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
     button:'<circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r=".8"/><circle cx="14.5" cy="10" r=".8"/><circle cx="9.5" cy="14" r=".8"/><circle cx="14.5" cy="14" r=".8"/>',
     share:'<path d="M21 3 3 10l7 3 3 7z"/><path d="M21 3 10 13"/>',
+    ruler:'<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
     calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>'
   };
 
@@ -200,7 +201,8 @@
            {group:'Convert from PDF',id:'excel',title:'PDF to Excel',desc:'Pull tables and lists from PDFs into spreadsheets.',icon:'xls'},
            {group:'Convert from PDF',id:'docs',title:'PDF to Documents',desc:'Turn PDFs into Word, text, HTML, CSV or images.',icon:'doc'},
            {group:'Calculators',id:'calc',title:'GSM ↔ OZ Calculator',desc:'Convert fabric weight between GSM and ounces per square yard.',icon:'calc'},
-           {group:'Calculators',id:'ligne',title:'Button Ligne ↔ MM',desc:'Convert button size between ligne (L) and millimeters.',icon:'button'});
+           {group:'Calculators',id:'ligne',title:'Button Ligne ↔ MM',desc:'Convert button size between ligne (L) and millimeters.',icon:'button'},
+           {group:'Calculators',id:'cons',title:'Consumption Converter',desc:'Find new fabric consumption when width or shrinkage changes.',icon:'ruler'});
   var GC={'Organize PDF':'#2f6fed','Convert from PDF':'#1f8a6e','Convert to PDF':'#d9822b','Edit PDF':'#7a4fd1','Share files':'#0f9bb0','Calculators':'#d1497a'};
   var order=['Organize PDF','Convert from PDF','Convert to PDF','Edit PDF','Share files','Calculators'],grid=document.getElementById('toolGrid');
   order.forEach(function(g){
@@ -225,7 +227,7 @@
       {h:'Convert from PDF',items:[{t:'PDF to JPG',id:'docs',p:'jpg',ch:'jpg'},{t:'PDF to WORD',id:'docs',p:'docx',ch:'doc'},{t:'PDF to EXCEL',id:'excel',ch:'xls'},{t:'PDF to TEXT',id:'docs',p:'txt',ch:'txt'},{t:'PDF to HTML',id:'docs',p:'html',ch:'htm'},{t:'PDF to POWERPOINT',ch:'ppt',soon:1}]},
       {h:'Edit PDF',c:'#7a4fd1',items:[{t:'Add page numbers',id:'pagenum',ic:'num'},{t:'Add watermark',id:'watermark',ic:'water'}]}
     ];
-    var CONV=[{t:'GSM ↔ OZ Calculator',id:'calc',ic:'calc'},{t:'Button Ligne ↔ MM',id:'ligne',ic:'button'}];
+    var CONV=[{t:'GSM ↔ OZ Calculator',id:'calc',ic:'calc'},{t:'Button Ligne ↔ MM',id:'ligne',ic:'button'},{t:'Consumption Converter',id:'cons',ic:'ruler'}];
     var ICONS={
       grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
       exch:'<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>'

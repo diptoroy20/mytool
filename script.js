@@ -282,4 +282,57 @@
   }
   converter({id:'gsm',a:'gsm',b:'oz',k:33.90575,kd:'33.906',mul:false,ua:'GSM',ub:'OZ',clear:'calcClear',copy:'calcCopy',rows:[50,100,150,200,250,300,350,400,450,500,1000]});
   converter({id:'ligne',a:'ligne',b:'mm',k:0.635,kd:'0.635',mul:true,ua:'L',ub:'mm',clear:'ligneClear',copy:'ligneCopy',rows:[14,16,18,20,22,24,28,30,32,36,40]});
+
+  /* ---------- consumption converter ---------- */
+  (function(){
+    function $(i){return document.getElementById(i)}
+    if(!$('cOldW'))return;
+    function num(i){var v=parseFloat($(i).value);return isFinite(v)?v:NaN}
+    function f2(n){return n.toFixed(2)}
+    function g(n){return String(parseFloat(n.toFixed(2)))}
+    var from=$('fromC'),newC=NaN,baseC=NaN,finalC=NaN,note1='',note2='',manual=false;
+    function shrink(l,w,t,r){
+      var a=num(l),b=num(w);a=isNaN(a)?0:a;b=isNaN(b)?0:b;
+      var tot=a+b,rem=1-tot/100;
+      $(t).textContent=f2(tot);$(r).textContent=f2(rem);
+      return{tot:tot,rem:rem,bad:a<0||b<0||rem<=0};
+    }
+    function setManual(m){
+      manual=m;from.classList.toggle('manual',m);
+      $('fromLab').textContent=m?'Consumption (typed by you)':'Consumption (from above)';
+      $('fromReset').hidden=!m;
+    }
+    function calc(e){
+      if(e&&e.target===from)setManual(from.value.trim()!=='');
+      var ow=num('cOldW'),oc=num('cOldC'),nw=num('cNewW'),l1=$('cLive1'),l2=$('cLive2');
+      if(ow>0&&nw>0&&oc>=0){
+        newC=oc*(ow/nw);$('cNewC').textContent=f2(newC);
+        note1=g(oc)+' × ('+g(ow)+' ÷ '+g(nw)+') = '+f2(newC)+' Yds';l1.textContent=note1;
+      }else{
+        newC=NaN;$('cNewC').textContent='—';note1='';
+        l1.textContent=(ow<=0||nw<=0)?'Widths must be more than 0.':'Type the old width, old consumption and new width.';
+      }
+      if(!manual)from.value=isNaN(newC)?'':f2(newC);
+      baseC=manual?num('fromC'):newC;
+      var o=shrink('sOldL','sOldW','sOldT','sOldR'),n=shrink('sNewL','sNewW','sNewT','sNewR');
+      function stop(msg){finalC=NaN;note2='';$('finalC').textContent='—';l2.textContent=msg}
+      if(isNaN(baseC))return stop(manual?'Type a consumption in the box, or use the value from above.':'Fill in the consumption section first, or type a consumption in the box.');
+      if(baseC<0)return stop('Consumption cannot be negative.');
+      if(o.bad||n.bad)return stop('Shrinkage cannot be negative, and each total must be below 100%.');
+      finalC=baseC*(o.rem/n.rem);$('finalC').textContent=f2(finalC);
+      note2=f2(baseC)+' × ('+f2(o.rem)+' ÷ '+f2(n.rem)+') = '+f2(finalC)+' Yds';l2.textContent=note2;
+    }
+    $('t-cons').addEventListener('input',calc);
+    $('fromReset').addEventListener('click',function(){from.value='';setManual(false);calc();});
+    $('cClear').addEventListener('click',function(){
+      $('t-cons').querySelectorAll('input').forEach(function(x){x.value=''});setManual(false);calc();$('cOldW').focus();
+    });
+    $('cCopy').addEventListener('click',function(){
+      if(isNaN(newC)&&isNaN(finalC))return;var b=this,lines=[];
+      if(!isNaN(newC))lines.push('New consumption: '+f2(newC)+' Yds ('+note1+')');
+      if(!isNaN(finalC))lines.push('Final consumption with shrinkage: '+f2(finalC)+' Yds ('+note2+')');
+      if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy result'},1300)},function(){});
+    });
+    setManual(false);calc();
+  })();
 })();
