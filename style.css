@@ -421,7 +421,7 @@ header .wrap{max-width:1100px}
 /* ---- Consumption Converter (compact) ---- */
 .ccard{max-width:600px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;margin-bottom:14px;box-shadow:var(--shadow)}
 .chead{width:fit-content;margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:.12em;background:var(--soft);color:var(--acc);padding:4px 12px;border-radius:6px}
-.ctab{display:grid;grid-template-columns:auto minmax(0,128px) auto minmax(0,128px);gap:8px 12px;align-items:center}
+.ctab{display:grid;grid-template-columns:auto minmax(0,118px) auto minmax(0,118px);gap:8px 12px;align-items:center}
 .ctab label,.lab{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
 .stab{display:grid;grid-template-columns:112px repeat(2,minmax(0,150px));gap:8px 10px;align-items:center;margin-bottom:12px}
 .stab .h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -466,3 +466,64 @@ header .wrap{max-width:1100px}
 @media (max-width:520px){.fin>div{width:calc(50% - 5px)}}
 .fin .lab{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;white-space:normal;min-height:34px;align-content:flex-end}
 .fin .mini{margin-left:0}
+
+/* ---- Consumption page: price converter on the right ---- */
+.cons-layout{display:grid;grid-template-columns:repeat(2,minmax(0,480px));gap:0 14px;justify-content:center;align-items:start}
+.cons-layout .ccard{max-width:none;margin:0 0 14px}
+.ptab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
+.ptab label,.ptab .lab{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.ptab .u{max-width:190px}
+.out.hl{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-size:17px;font-weight:800}
+@media (max-width:1040px){.cons-layout{grid-template-columns:minmax(0,480px)}}
+
+/* ---- tinted cards: green for consumption, blue for price ---- */
+.ccard.tone-green{background:#e8f3ed;border-color:#c3dfd0}
+.ccard.tone-blue{background:#e7eefb;border-color:#c3d4f0}
+.tone-green .chead{background:#d2e9dc}
+.tone-blue .chead{background:#d3e0f6;color:#2556b8}
+.tone-green .u input,.tone-blue .u input{background:#fff}
+.tone-green .live{background:rgba(255,255,255,.7)}
+.tone-green .out{background:#d2e9dc}
+.tone-green .fin .u input#fromC:not(.manual){background:#d2e9dc}
+.tone-green .fin{border-top-color:#b9d8c8}
+.tone-blue .out{background:#d3e0f6;border-color:#9db8e6;color:#2556b8}
+.tone-blue .out.hl{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.tone-blue .u input:focus{outline-color:rgba(47,111,237,.35);border-color:#2f6fed}
+
+
+/* ---- tools bar lives in the top header ---- */
+header{overflow:visible}
+header .wrap{position:relative;flex-wrap:wrap;height:auto;min-height:64px;gap:8px 14px;padding-top:6px;padding-bottom:6px}
+header .brand{order:1;flex:none}
+header #sidebar{order:2;flex:1 1 735px;position:static;top:auto;z-index:auto;max-height:none;overflow:visible;background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+header nav{order:3;margin-left:0}
+header .sbsearch{flex:0 1 190px}
+header #sidebar .sblist{flex-wrap:nowrap}
+@media (max-width:1180px){
+  header #sidebar{order:3;flex:1 1 100%}
+  header #sidebar .sblist{flex-wrap:wrap}
+  header nav{order:2;margin-left:auto;width:auto}
+}
+@media (max-width:700px){header .wrap{padding-top:8px;padding-bottom:8px}header .sbsearch{flex:1 1 100%;margin:0 0 4px}}
+.dd.mega{left:0;right:0}
+main{padding-top:24px}
+
+/* ---- smaller page title for the consumption page ---- */
+#t-cons h2{font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em;margin-bottom:4px}
+#t-cons .sub{font-size:14px;margin-bottom:18px}
+
+/* ---- phones: compact, non-sticky header so it does not hide the page ---- */
+@media (max-width:700px){
+  header{position:relative}
+  header #sidebar .sblist{gap:2px 4px}
+  header #sidebar summary{padding:6px 8px;font-size:12px;gap:0}
+  header #sidebar summary .fi{display:none}
+  header #sidebar summary::after{margin-left:6px}
+  header #sidebar .sblist>.mi-row.sbtop{padding:6px 8px;font-size:12px;gap:0;font-weight:700}
+  header #sidebar .sblist>.mi-row.sbtop .mi{display:none}
+}
+@media (max-width:700px){
+  header #sidebar summary{padding:6px 6px;font-size:11.5px}
+  header #sidebar summary::after{display:none}
+  header #sidebar .sblist>.mi-row.sbtop{padding:6px 6px;font-size:11.5px}
+}

@@ -290,7 +290,18 @@
     function num(i){var v=parseFloat($(i).value);return isFinite(v)?v:NaN}
     function f2(n){return n.toFixed(2)}
     function g(n){return String(parseFloat(n.toFixed(2)))}
-    var from=$('fromC'),newC=NaN,baseC=NaN,finalC=NaN,note1='',note2='',manual=false;
+    var from=$('fromC'),newC=NaN,baseC=NaN,finalC=NaN,note1='',note2='',manual=false,newP=NaN,noteP='';
+    function fp(n){var s=n.toFixed(4).replace(/0+$/,'');var d=s.split('.')[1]||'';while(d.length<2){d+='0'}return s.split('.')[0]+'.'+d}
+    function calcPrice(){
+      var ow=num('pOldW'),nw=num('pNewW'),op=num('pOldP'),l=$('pLive');
+      if(ow>0&&nw>0&&op>=0){
+        newP=op*(nw/ow);$('pNewP').textContent=fp(newP);
+        noteP=fp(op)+' × ('+g(nw)+' ÷ '+g(ow)+') = '+fp(newP)+' $';l.textContent=noteP;
+      }else{
+        newP=NaN;noteP='';$('pNewP').textContent='—';
+        l.textContent=(ow<=0||nw<=0)?'Widths must be more than 0.':'Type the old width, new width and old price.';
+      }
+    }
     function shrink(l,w,t,r){
       var a=num(l),b=num(w);a=isNaN(a)?0:a;b=isNaN(b)?0:b;
       var tot=a+b,rem=1-tot/100;
@@ -304,6 +315,7 @@
     }
     function calc(e){
       if(e&&e.target===from)setManual(from.value.trim()!=='');
+      calcPrice();
       var ow=num('cOldW'),oc=num('cOldC'),nw=num('cNewW'),l1=$('cLive1'),l2=$('cLive2');
       if(ow>0&&nw>0&&oc>=0){
         newC=oc*(ow/nw);$('cNewC').textContent=f2(newC);
@@ -328,9 +340,10 @@
       $('t-cons').querySelectorAll('input').forEach(function(x){x.value=''});setManual(false);calc();$('cOldW').focus();
     });
     $('cCopy').addEventListener('click',function(){
-      if(isNaN(newC)&&isNaN(finalC))return;var b=this,lines=[];
+      if(isNaN(newC)&&isNaN(finalC)&&isNaN(newP))return;var b=this,lines=[];
       if(!isNaN(newC))lines.push('New consumption: '+f2(newC)+' Yds ('+note1+')');
       if(!isNaN(finalC))lines.push('Final consumption with shrinkage: '+f2(finalC)+' Yds ('+note2+')');
+      if(!isNaN(newP))lines.push('New price: '+fp(newP)+' $ ('+noteP+')');
       if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy result'},1300)},function(){});
     });
     setManual(false);calc();
