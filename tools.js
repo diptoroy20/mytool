@@ -205,16 +205,24 @@
            {group:'Calculators',id:'cons',title:'Consumption & Price Converter - Woven Fabric',desc:'Find new fabric consumption when width or shrinkage changes.',icon:'ruler'});
   var GC={'Organize PDF':'#2f6fed','Convert from PDF':'#1f8a6e','Convert to PDF':'#d9822b','Edit PDF':'#7a4fd1','Share files':'#0f9bb0','Calculators':'#d1497a'};
   var order=['Organize PDF','Convert from PDF','Convert to PDF','Edit PDF','Share files','Calculators'],grid=document.getElementById('toolGrid');
-  order.forEach(function(g){
-    var list=ALL.filter(function(x){return x.group===g});if(!list.length)return;
-    var h=document.createElement('h3');h.className='grp';h.textContent=g;grid.appendChild(h);
-    var c=document.createElement('div');c.className='cards';
+  var SHORT={merge:'Combine several PDFs into one.',split:'Split every page or pick ranges.',remove:'Delete the pages you do not need.',rotate:'Turn pages by 90, 180 or 270°.',img2pdf:'Put JPG, PNG or WebP into one PDF.',pagenum:'Add page numbers anywhere.',watermark:'Stamp text across every page.',excel:'Pull tables out into a spreadsheet.',docs:'Word, text, HTML, CSV or images.',transfer:'Send files phone to computer on Wi-Fi.',calc:'Fabric weight: GSM and ounces.',ligne:'Button size: ligne and millimeters.',cons:'Fabric consumption and price.'};
+  var DISP=[['Converters',['Calculators']],['Share files',['Share files']],['PDF tools',['Organize PDF','Convert from PDF','Convert to PDF','Edit PDF']]];
+  DISP.forEach(function(d){
+    var list=[];d[1].forEach(function(g){ALL.filter(function(x){return x.group===g}).forEach(function(x){list.push(x)})});
+    if(!list.length)return;
+    var collapsible=d[0]==='PDF tools',c=document.createElement('div');c.className='cards';
     list.forEach(function(x){
-      var b=document.createElement('button');b.className='card';b.type='button';b.style.setProperty('--g',GC[g]);
-      b.innerHTML='<div class="ic">'+svg(IC[x.icon])+'</div><h3>'+x.title+'</h3><p>'+x.desc+'</p><span class="go-link">Open tool →</span>';
-      b.addEventListener('click',function(){TB.show(x.id)});c.appendChild(b);
+      var b=document.createElement('button');b.className='card';b.type='button';b.style.setProperty('--g',GC[x.group]);
+      b.innerHTML='<div class="ic">'+svg(IC[x.icon])+'</div><h3>'+x.title+'</h3><p>'+(SHORT[x.id]||x.desc)+'</p><span class="go-link">Open tool →</span>';
+      b.title=(SHORT[x.id]||x.desc);b.addEventListener('click',function(){TB.show(x.id)});c.appendChild(b);
     });
-    grid.appendChild(c);
+    if(collapsible){
+      var qs=document.querySelector('.qs');if(qs)grid.appendChild(qs);
+      c.className='cards compact';
+      var h2=document.createElement('h3');h2.className='grp';h2.textContent=d[0];grid.appendChild(h2);grid.appendChild(c);
+    }else{
+      var h=document.createElement('h3');h.className='grp';h.textContent=d[0];grid.appendChild(h);grid.appendChild(c);
+    }
   });
 
   /* ---------- horizontal tools bar with mega menu ---------- */
@@ -298,14 +306,76 @@
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       setInterval(function(){i=(i+1)%words.length;r.classList.remove('swap');void r.offsetWidth;r.textContent=words[i];r.classList.add('swap')},2200);
     }
-    document.getElementById('ctaTools').addEventListener('click',function(){
-      window.scrollTo({top:0,behavior:'smooth'});
+    document.getElementById('ctaTools').addEventListener('click',function(e){
+      e.stopPropagation();window.scrollTo({top:0,behavior:'smooth'});
       var d=document.querySelector('#sidebar details.megad');if(d)d.open=true;
     });
-    document.getElementById('ctaConv').addEventListener('click',function(){
-      window.scrollTo({top:0,behavior:'smooth'});
+    document.getElementById('ctaConv').addEventListener('click',function(e){
+      e.stopPropagation();window.scrollTo({top:0,behavior:'smooth'});
       var d=document.querySelector('#sidebar details:not(.megad)');if(d)d.open=true;
     });
     document.getElementById('ctaShare').addEventListener('click',function(){TB.show('transfer')});
+  })();
+
+  /* ---------- home: recently used ---------- */
+  function renderRecent(){
+    var box=document.getElementById('recent');if(!box)return;
+    var ids=[];try{ids=JSON.parse(localStorage.getItem('tbx-recent')||'[]')}catch(e){}
+    var items=ids.map(function(id){return ALL.filter(function(x){return x.id===id})[0]}).filter(Boolean);
+    box.textContent='';box.hidden=!items.length;if(!items.length)return;
+    var h=document.createElement('span');h.className='rtitle';h.textContent='Recently used';box.appendChild(h);
+    items.forEach(function(x){
+      var b=document.createElement('button');b.type='button';b.className='rchip';b.style.setProperty('--g',GC[x.group]);
+      b.innerHTML=svg(IC[x.icon]).replace('width="24" height="24"','width="16" height="16"')+'<span></span>';
+      b.querySelector('span').textContent=x.title;b.addEventListener('click',function(){TB.show(x.id)});box.appendChild(b);
+    });
+  }
+  TB.afterShow=function(t){if(t==='home')renderRecent()};
+  renderRecent();
+
+  /* ---------- home: quick start (drop files, then pick what to do) ---------- */
+  (function(){
+    var drop=document.getElementById('qsDrop');if(!drop)return;
+    var inp=document.getElementById('qsIn'),act=document.getElementById('qsAct'),chips=document.getElementById('qsChips'),sum=document.getElementById('qsSum');
+    var CH={doc:['DOC','#2b579a'],xls:['XLS','#217346'],jpg:['JPG','#f5b400'],txt:['TXT','#6b7a90']};
+    var PDFA=[
+      {t:'Merge PDF',id:'merge',ic:'merge',c:'#2f6fed',min:2},{t:'Split PDF',id:'split',ic:'split',c:'#2f6fed'},
+      {t:'Rotate PDF',id:'rotate',ic:'rotate',c:'#2f6fed'},{t:'Remove pages',id:'remove',ic:'remove',c:'#2f6fed'},
+      {t:'PDF to Word',id:'docs',p:'docx',ch:'doc'},{t:'PDF to Excel',id:'excel',ch:'xls'},
+      {t:'PDF to JPG',id:'docs',p:'jpg',ch:'jpg'},{t:'PDF to Text',id:'docs',p:'txt',ch:'txt'},
+      {t:'Add page numbers',id:'pagenum',ic:'num',c:'#7a4fd1'},{t:'Add watermark',id:'watermark',ic:'water',c:'#7a4fd1'}
+    ];
+    var IMGA=[{t:'Images to PDF',id:'img2pdf',ic:'img',c:'#d9822b'}];
+    function chip(a,files){
+      var b=document.createElement('button');b.type='button';b.className='qschip';
+      var badge=a.ch?'<span class="mi" style="--c:'+CH[a.ch][1]+'">'+CH[a.ch][0]+'</span>':'<span class="mi mi-i" style="--c:'+a.c+'">'+svg(IC[a.ic]).replace('width="24" height="24"','width="18" height="18"')+'</span>';
+      b.innerHTML=badge+'<span></span>';b.querySelector('span:last-child').textContent=a.t;
+      b.addEventListener('click',function(){
+        TB.show(a.id);
+        if(a.p){var s=document.querySelector('#t-docs .fmt');if(s){s.value=a.p;s.dispatchEvent(new Event('input',{bubbles:true}))}}
+        var fi=document.querySelector('#t-'+a.id+' input[type=file]');
+        if(fi&&window.DataTransfer){var dt=new DataTransfer();files.forEach(function(f){dt.items.add(f)});fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}))}
+      });
+      return b;
+    }
+    function handle(list){
+      var arr=Array.prototype.slice.call(list||[]);
+      var pdfs=arr.filter(function(f){return f.type==='application/pdf'||/\.pdf$/i.test(f.name)});
+      var imgs=arr.filter(function(f){return f.type.indexOf('image/')===0||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)});
+      if(!pdfs.length&&!imgs.length){drop.querySelector('small').textContent='Please choose PDF files or images.';return}
+      chips.textContent='';
+      var parts=[];if(pdfs.length)parts.push(pdfs.length+' PDF'+(pdfs.length>1?'s':''));if(imgs.length)parts.push(imgs.length+' image'+(imgs.length>1?'s':''));
+      sum.textContent=parts.join(' and ')+' ready. What would you like to do?';
+      pdfs.length&&PDFA.forEach(function(a){if(!a.min||pdfs.length>=a.min)chips.appendChild(chip(a,pdfs))});
+      imgs.length&&IMGA.forEach(function(a){chips.appendChild(chip(a,imgs))});
+      drop.hidden=true;act.hidden=false;
+    }
+    drop.addEventListener('click',function(){inp.click()});
+    drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+    ['dragover','dragenter'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+    ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
+    drop.addEventListener('drop',function(e){handle(e.dataTransfer.files)});
+    inp.addEventListener('change',function(){var f=Array.prototype.slice.call(inp.files);inp.value='';handle(f)});
+    document.getElementById('qsReset').addEventListener('click',function(){act.hidden=true;drop.hidden=false;drop.querySelector('small').textContent='We will show you what you can do with them'});
   })();
 })();

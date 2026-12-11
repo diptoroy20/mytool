@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="tbx-version" content="2026-12-10i">
+<meta name="tbx-version" content="2026-12-10m">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dipto Toolbox: free PDF, converter and file sharing tools</title>
 <meta name="description" content="Free online toolbox: PDF tools, GSM to OZ and ligne to mm converters, and one-click file sharing between devices. Runs in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2026-12-10i">
+<link rel="stylesheet" href="style.css?v=2026-12-10m">
 </head>
 <body>
 <header><div class="wrap">
@@ -23,10 +23,9 @@
   <div class="hero">
     <div class="hcopy">
       <small>Free · Private · No sign-up</small>
-      <h1><span class="rot" id="rot">Merge PDFs</span> in&nbsp;seconds.</h1>
-      <p>One free toolbox for everyday work: PDF tools, fabric and button size converters, and one-click file sharing between your devices. Everything runs in your browser, so your files stay with you.</p>
-      <div class="hcta"><button class="go" id="ctaTools" type="button">Explore PDF tools</button><button class="go ghost" id="ctaConv" type="button">Open converters</button><button class="go ghost" id="ctaShare" type="button">Share files</button></div>
-      <ul class="hchips"><li>Files stay with you</li><li>No sign-up</li><li>Phone and computer</li></ul>
+      <h1><span class="rot" id="rot">Merge PDFs</span> in seconds.</h1>
+      <p>Free tools for PDFs, fabric and button converters, and one-click sharing between your devices. Everything runs in your browser.</p>
+      <div class="hcta"><button class="go" id="ctaTools" type="button">Explore PDF tools</button><button class="go ghost" id="ctaConv" type="button">Converters</button><button class="go ghost" id="ctaShare" type="button">Share files</button></div>
     </div>
     <div class="orbit" aria-hidden="true">
       <div class="ring r1"></div><div class="ring r2"></div>
@@ -39,12 +38,19 @@
       <div class="core"><i></i><b>PDF</b><span></span><span></span><span></span></div>
     </div>
   </div>
-  <div id="toolGrid"></div>
-  <div class="facts">
-    <div><b>Your files stay with you</b><span>Nothing is uploaded to a server.</span></div>
-    <div><b>Free to use</b><span>No account, no limits, no watermark.</span></div>
-    <div><b>Works on any device</b><span>Phone, tablet or computer.</span></div>
+  <div class="qs">
+    <div class="qsdrop" id="qsDrop" tabindex="0" role="button" aria-label="Choose PDF files or images to see what you can do">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span><b>Quick start: drop PDFs or images here</b><small>We will show you what you can do with them</small></span>
+      <input type="file" id="qsIn" multiple hidden accept="application/pdf,.pdf,image/*">
+    </div>
+    <div class="qsact" id="qsAct" hidden>
+      <div class="qshead"><b id="qsSum"></b><button class="mini" id="qsReset" type="button">Choose different files</button></div>
+      <div class="qschips" id="qsChips"></div>
+    </div>
   </div>
+  <div class="recent" id="recent" hidden></div>
+  <div id="toolGrid"></div>
 </section>
 
 <section class="tool" id="t-excel" hidden>
@@ -214,35 +220,19 @@
 </section>
 
 </div></div></main>
-<footer>
-  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48V24C240 0 480 0 720 20s480 24 720 4v24z" fill="currentColor"/></svg>
-  <div class="fbody">
-    <div class="wrap fgrid">
-      <div>
-        <div class="fbrand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span>Dipto Toolbox</div>
-        <p>Simple, free tools for everyday work. Built to be fast, private and easy to use.</p>
-      </div>
-      <div>
-        <h4>Explore</h4>
-        <button class="flink" data-t="home">All tools</button>
-        <button class="flink" data-t="excel">PDF to Excel</button>
-        <button class="flink" data-t="docs">PDF to Documents</button>
-        <button class="flink" data-t="calc">GSM ↔ OZ Calculator</button>
-        <button class="flink" data-t="transfer">One Click Sharing</button>
-        <button class="flink" data-t="ligne">Button Ligne ↔ MM</button>
-        <button class="flink" data-t="cons">Consumption &amp; Price Converter - Woven Fabric</button>
-        <span class="flink dim">More coming soon</span>
-      </div>
-      <div>
-        <h4>Good to know</h4>
-        <ul>
-          <li>Files are never stored on a server</li>
-          <li>Free, with no sign-up</li>
-          <li>Works on phone and computer</li>
-        </ul>
-      </div>
-    </div>
-    <div class="wrap fbottom"><span>© 2026 Dipto Toolbox. All rights reserved. · Version 2026-12-10i</span><button class="flink" data-t="home">Back to home ↑</button></div>
+<footer class="slim">
+  <div class="wrap fs">
+    <div class="fs1"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.4-.6-.6-2.4z"/></svg></span><b>Dipto Toolbox</b><span class="fm">Free tools · your files stay with you</span></div>
+    <nav class="fs2" aria-label="Footer">
+      <button class="flink" data-t="home">Home</button>
+      <button class="flink" data-t="excel">PDF to Excel</button>
+      <button class="flink" data-t="docs">PDF to Documents</button>
+      <button class="flink" data-t="transfer">One Click Sharing</button>
+      <button class="flink" data-t="calc">GSM ↔ OZ</button>
+      <button class="flink" data-t="ligne">Ligne ↔ MM</button>
+      <button class="flink" data-t="cons">Consumption &amp; Price</button>
+    </nav>
+    <div class="fs3">© 2026 Dipto Toolbox · Version 2026-12-10m</div>
   </div>
 </footer>
 
@@ -251,8 +241,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="script.js?v=2026-12-10i"></script>
-<script src="tools.js?v=2026-12-10i"></script>
-<script src="transfer.js?v=2026-12-10i"></script>
+<script src="script.js?v=2026-12-10m"></script>
+<script src="tools.js?v=2026-12-10m"></script>
+<script src="transfer.js?v=2026-12-10m"></script>
 </body>
 </html>

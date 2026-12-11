@@ -8,7 +8,9 @@
     document.querySelectorAll('section.tool').forEach(function(s){s.hidden=(s.id!=='t-'+t)});
     document.querySelectorAll('#sidebar [data-id]').forEach(function(a){a.classList.toggle('on',a.dataset.id===t)});
     document.querySelectorAll('#sidebar details').forEach(function(d){d.classList.toggle('has-on',!!d.querySelector('.on'));d.open=false});
+    try{if(t!=='home'){var rc=JSON.parse(localStorage.getItem('tbx-recent')||'[]');rc=[t].concat(rc.filter(function(x){return x!==t})).slice(0,4);localStorage.setItem('tbx-recent',JSON.stringify(rc))}}catch(e){}
     window.scrollTo(0,0);
+    if(window.TB&&TB.afterShow)TB.afterShow(t);
   }
   document.querySelectorAll('[data-t]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.t)})});
 
