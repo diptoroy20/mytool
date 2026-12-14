@@ -4,9 +4,9 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-10p";
+  var VER="2026-12-10q";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
-  var need=['myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
+  var need=['checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
   var vmeta=document.querySelector('meta[name="tbx-version"]');
   if(missing.length||!vmeta||vmeta.content!==VER){
@@ -47,7 +47,8 @@
     if(!li){li=document.createElement('li');diagRows[k]=li;ul.appendChild(li)}
     li.textContent=(ok===true?'✓ ':ok===false?'✗ ':'… ')+text;li.style.color=ok===false?'var(--err)':'';
   }
-  function setPill(state,text){var p=$('pill');p.className='pill '+state;$('myStatus').textContent=text;$('retryBtn').hidden=state!=='err'}
+  function setPill(state,text){var p=$('pill');p.className='pill '+state;$('myStatus').textContent=text;$('retryBtn').hidden=state!=='err';$('checkBtn').hidden=state!=='err'}
+  var lastErr='';
   function setNear(t,err){var e=$('nearStatus');e.textContent=t;e.className='status'+(err?' err':'')}
     function newCode(){var s='';for(var i=0;i<6;i++)s+=ALPH[Math.floor(Math.random()*ALPH.length)];return s}
     function nameOf(id){if(conns[id]&&conns[id].name)return conns[id].name;for(var i=0;i<roster.length;i++)if(roster[i].id===id)return roster[i].name;return 'Another device'}
@@ -91,11 +92,43 @@
       return;
     }
     if(['network','server-error','socket-error','socket-closed'].indexOf(e.type)>=0){
+      lastErr=e.type;
       diag('service','Connection service not reachable ('+e.type+')',false);
       if(!peer||!peer.open)scheduleRestart();
     }
   }
   $('retryBtn').addEventListener('click',function(){tries=0;start()});
+
+  /* Step-by-step check: shows whether the internet, the PeerJS service and a live connection work from this browser. */
+  function probeHttp(url){
+    return new Promise(function(res){
+      var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();res(false)},7000);
+      fetch(url,{mode:'no-cors',cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(){clearTimeout(tm);res(true)},function(){clearTimeout(tm);res(false)});
+    });
+  }
+  function probeWs(){
+    return new Promise(function(res){
+      var done=false,w;
+      function fin(v){if(done)return;done=true;try{w.close()}catch(e){}res(v)}
+      try{w=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id=chk'+Math.random().toString(36).slice(2,10)+'&token='+Math.random().toString(36).slice(2,10));
+        w.onopen=function(){fin(true)};w.onerror=function(){fin(false)};w.onclose=function(){fin(false)};setTimeout(function(){fin(false)},8000)}catch(e){fin(false)}
+    });
+  }
+  $('checkBtn').addEventListener('click',async function(){
+    var box=$('diagBox'),b=this;b.disabled=true;box.hidden=false;box.textContent='Checking…';
+    function line(ok,t){var d=document.createElement('div');d.textContent=(ok?'✓ ':'✗ ')+t;d.className=ok?'ok':'bad';box.appendChild(d)}
+    var net=await probeHttp('https://www.gstatic.com/generate_204');
+    box.textContent='';line(net,net?'Your internet connection works.':'No internet connection was detected.');
+    var web=await probeHttp('https://0.peerjs.com/');line(web,web?'The PeerJS connection service answers.':'The PeerJS connection service cannot be reached.');
+    var ws=web?await probeWs():false;if(web)line(ws,ws?'A live connection to the service works.':'The live (WebSocket) connection to the service is blocked.');
+    var adv=document.createElement('p');adv.className='advice';
+    if(!net)adv.textContent='Connect to the internet and press Retry now.';
+    else if(!web)adv.textContent='The service is either down right now or blocked on this network. Try: a different network (for example your phone’s hotspot), turn off any VPN, ad blocker or privacy extension for this site, then press Retry now. If it works on another network, the first network blocks it.';
+    else if(!ws)adv.textContent='Your network allows the website but blocks live connections. Try a different network, or turn off any VPN or firewall filter, then press Retry now.';
+    else adv.textContent='Everything works from here, so the service had a short outage. Press Retry now.';
+    if(lastErr){var le=document.createElement('p');le.className='advice small';le.textContent='Last error reported by the browser: '+lastErr;box.appendChild(adv);box.appendChild(le)}else box.appendChild(adv);
+    b.disabled=false;
+  });
   window.addEventListener('online',function(){if(!peer||!peer.open){tries=0;start()}});
 
   /* ---------- finding devices on the same Wi-Fi ---------- */
