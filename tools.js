@@ -41,6 +41,15 @@
     });
   }
 
+  /* use OCR for pages that have no text (or for all pages when asked) */
+  async function withOcr(d,o,progress,note){
+    var mode=o('ocr')||'auto',idx=[];
+    d.pages.forEach(function(p,i){if(mode==='always'||(mode==='auto'&&p.length===0))idx.push(i)});
+    if(mode==='never'||!idx.length)return d;
+    if(!window.TBC||!TBC.ocr)throw new Error('OCR is not available. Reload the page.');
+    await TBC.ocr(d,idx,o('olang')||'eng',function(r){progress(.2+r*.8)},note||function(){});
+    return d;
+  }
   var TOOLS=[
     {group:'Organize PDF',id:'merge',title:'Merge PDF',icon:'merge',desc:'Combine several PDFs into one, in the order you choose.',accept:'pdf',order:true,min:2,kind:'all',label:'Merge PDFs',opts:'',
       async runAll(files){
@@ -110,11 +119,12 @@
         return[{name:base(f)+'-watermarked.pdf',bytes:await bytesOf(d)}];
       }},
     {group:'Convert from PDF',id:'excel',title:'PDF to Excel',icon:'xls',desc:'Pull tables and lists from PDFs into spreadsheets.',accept:'pdf',kind:'convert',label:'Convert to Excel',
-      opts:'<label>Layout <select name="xmode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select></label><label>Column gap <span class="gaprow"><input name="gap" type="range" min="4" max="30" value="10"><span class="gapv">10</span></span></label>',
-      async convertOne(f,o,progress){
+      opts:'<label>Layout <select name="xmode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select></label><label>Column gap <span class="gaprow"><input name="gap" type="range" min="4" max="30" value="10"><span class="gapv">10</span></span></label>'+
+        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
+      async convertOne(f,o,progress,note){
         if(!window.XLSX)throw new Error('The Excel library did not load');
-        var d=await TBC.readPdf(f,progress);
-        if(!d.pages.some(function(p){return p.length}))throw new Error('No text found. This PDF looks scanned.');
+        var d=await withOcr(await TBC.readPdf(f,function(r){progress(r*.2)}),o,progress,note);
+        if(!d.pages.some(function(p){return p.length}))throw new Error('No text could be read from this PDF.');
         var gap=+o('gap')||10,pages=d.pages.map(function(p){return TBC.rowsFor(p,gap)}),
             sheets=o('xmode')==='one'?[pages.reduce(function(a,b){return a.concat(b)},[])]:pages,wb=XLSX.utils.book_new(),pv=[];
         sheets.forEach(function(rows,i){
@@ -126,10 +136,12 @@
         return[{name:base(f)+'.xlsx',blob:new Blob([arr],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),preview:{kind:'sheets',sheets:pv}}];
       }},
     {group:'Convert from PDF',id:'docs',title:'PDF to Documents',icon:'doc',desc:'Turn PDFs into Word, text, HTML, CSV or images.',accept:'pdf',kind:'convert',label:'Convert',
-      opts:'<label>Convert to <select class="fmt" name="fmt"><option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="jpg">Images (.jpg in a .zip)</option><option value="png">Images (.png in a .zip)</option></select></label>',
-      async convertOne(f,o,progress){
-        var fmt=o('fmt'),b=base(f),d=await TBC.readPdf(f,progress),imgF=fmt==='jpg'||fmt==='png';
-        if(!imgF&&!d.pages.some(function(p){return p.length}))throw new Error('No text found. Choose Images for scanned PDFs.');
+      opts:'<label>Convert to <select class="fmt" name="fmt"><option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="jpg">Images (.jpg in a .zip)</option><option value="png">Images (.png in a .zip)</option></select></label>'+
+        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
+      async convertOne(f,o,progress,note){
+        var fmt=o('fmt'),b=base(f),imgF=fmt==='jpg'||fmt==='png',d=await TBC.readPdf(f,function(r){progress(imgF?r:r*.2)});
+        if(!imgF)d=await withOcr(d,o,progress,note);
+        if(!imgF&&!d.pages.some(function(p){return p.length}))throw new Error('No text could be read from this PDF.');
         if(imgF){
           if(!window.JSZip)throw new Error('The zip library did not load');
           var z=new JSZip(),urls=[],n=d.pdf.numPages;
@@ -164,8 +176,8 @@
     img2pdf:{ws:'files',info:'Add your pictures, then use the arrows to put them in the order you want.'},
     pagenum:{ws:'pages',info:'The preview shows where the page numbers will appear.'},
     watermark:{ws:'pages',info:'The preview shows your watermark on every page.'},
-    excel:{ws:'pages',info:'Tables and lists are found from the text in your PDF. If columns merge, lower the column gap. If one value splits, raise it.'},
-    docs:{ws:'pages',info:'Word, text and HTML keep the text and paragraphs, not fonts or exact layout. Choose Images when the layout matters.'}
+    excel:{ws:'pages',info:'Tables and lists are found from the text in your PDF. Scanned pages are read with OCR. If columns merge, lower the column gap. If one value splits, raise it.'},
+    docs:{ws:'pages',info:'Word, text and HTML keep the text and paragraphs, not fonts or exact layout. Scanned pages are read with OCR. Choose Images when the layout matters.'}
   };
   function selText(set){
     var a=Array.from(set).sort(function(x,y){return x-y}),out=[],i=0;
@@ -216,7 +228,10 @@
       if(view==='done'){view='edit';pd.hidden=true;pe.hidden=false;outs=[]}
       good.forEach(function(f){
         var it={id:++uid,file:f,sel:new Set(),n:0};items.push(it);
-        if(!img&&window.TBP)TBP.doc(f).then(function(d){it.n=d.numPages;render()}).catch(function(){it.n=-1;render()});
+        if(!img&&window.TBP)TBP.doc(f).then(function(d){
+          it.n=d.numPages;render();
+          if(t.kind==='convert')d.getPage(1).then(function(p){return p.getTextContent()}).then(function(tc){it.scanned=!tc.items.some(function(x){return x.str&&x.str.trim()});render()}).catch(function(){});
+        }).catch(function(){it.n=-1;render()});
       });
       cur=Math.min(cur,items.length-1);if(cur<0)cur=0;render();syncText();
     }
@@ -242,7 +257,7 @@
       var it=items[cur];
       meta.textContent='';
       if(filesMode){meta.append('Files: ');meta.appendChild(el('b',null,String(items.length)))}
-      else if(it&&it.n>0){meta.append('Total pages: ');meta.appendChild(el('b',null,String(it.n)))}
+      else if(it&&it.n>0){meta.append('Total pages: ');meta.appendChild(el('b',null,String(it.n)));if(it.scanned&&t.kind==='convert'){var sn=el('div','wsscan','This looks like a scanned PDF. OCR will read the text, which takes longer.');meta.appendChild(sn)}}
       go.disabled=busy||items.length<(t.min||1);rangesVis();paintAll();
     }
     function renderBar(){
@@ -351,7 +366,7 @@
         else if(t.kind==='convert'){
           for(var q=0;q<items.length;q++){
             say('Converting '+(q+1)+' of '+items.length+'…');
-            try{var co=await t.convertOne(items[q].file,o,function(r){fill.style.width=((q+r)/items.length*100)+'%'});co.forEach(function(x){outs.push(x)})}
+            try{var co=await t.convertOne(items[q].file,o,function(r){fill.style.width=((q+Math.min(1,r))/items.length*100)+'%'},say);co.forEach(function(x){outs.push(x)})}
             catch(e){failed.push(items[q].file.name+': '+(e&&e.message?e.message:'error'))}
           }
         }

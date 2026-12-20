@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-10q";
+  var VER="2026-12-10r";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
