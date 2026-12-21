@@ -46,8 +46,8 @@
     var mode=o('ocr')||'auto',idx=[];
     d.pages.forEach(function(p,i){if(mode==='always'||(mode==='auto'&&p.length===0))idx.push(i)});
     if(mode==='never'||!idx.length)return d;
-    if(!window.TBC||!TBC.ocr)throw new Error('OCR is not available. Reload the page.');
-    await TBC.ocr(d,idx,o('olang')||'eng',function(r){progress(.2+r*.8)},note||function(){});
+    if(!window.TBC||!TBC.ocr)throw new Error('OCR is not available. Hard refresh the page (Ctrl+Shift+R). If it still fails, upload script.js to your site again.');
+    await TBC.ocr(d,idx,o('olang')||'eng',function(r){progress(.2+r*.8)},note||function(){},o('otype')||'text');
     return d;
   }
   var TOOLS=[
@@ -120,7 +120,7 @@
       }},
     {group:'Convert from PDF',id:'excel',title:'PDF to Excel',icon:'xls',desc:'Pull tables and lists from PDFs into spreadsheets.',accept:'pdf',kind:'convert',label:'Convert to Excel',
       opts:'<label>Layout <select name="xmode"><option value="sheets">One sheet per page</option><option value="one">All pages on one sheet</option></select></label><label>Column gap <span class="gaprow"><input name="gap" type="range" min="4" max="30" value="10"><span class="gapv">10</span></span></label>'+
-        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
+        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>Scan type <select name="otype"><option value="table">Table or list (removes lines)</option><option value="text">Text document</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
       async convertOne(f,o,progress,note){
         if(!window.XLSX)throw new Error('The Excel library did not load');
         var d=await withOcr(await TBC.readPdf(f,function(r){progress(r*.2)}),o,progress,note);
@@ -137,7 +137,7 @@
       }},
     {group:'Convert from PDF',id:'docs',title:'PDF to Documents',icon:'doc',desc:'Turn PDFs into Word, text, HTML, CSV or images.',accept:'pdf',kind:'convert',label:'Convert',
       opts:'<label>Convert to <select class="fmt" name="fmt"><option value="docx">Word (.docx)</option><option value="txt">Plain text (.txt)</option><option value="html">Web page (.html)</option><option value="csv">CSV (.csv)</option><option value="jpg">Images (.jpg in a .zip)</option><option value="png">Images (.png in a .zip)</option></select></label>'+
-        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
+        '<label>Scanned pages (OCR) <select name="ocr"><option value="auto">Automatic: read pages that have no text</option><option value="always">Always use OCR</option><option value="never">Never use OCR</option></select></label><label>Scan type <select name="otype"><option value="text">Text document</option><option value="table">Table or list (removes lines)</option></select></label><label>OCR language <select name="olang"><option value="eng">English</option><option value="ben">Bengali</option><option value="eng+ben">English + Bengali</option><option value="hin">Hindi</option><option value="ara">Arabic</option><option value="spa">Spanish</option><option value="fra">French</option><option value="deu">German</option><option value="chi_sim">Chinese (Simplified)</option></select></label>',
       async convertOne(f,o,progress,note){
         var fmt=o('fmt'),b=base(f),imgF=fmt==='jpg'||fmt==='png',d=await TBC.readPdf(f,function(r){progress(imgF?r:r*.2)});
         if(!imgF)d=await withOcr(d,o,progress,note);
