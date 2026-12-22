@@ -4,9 +4,9 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-10t";
+  var VER="2026-12-10u";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
-  var need=['checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
+  var need=['asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
   var vmeta=document.querySelector('meta[name="tbx-version"]');
   if(missing.length||!vmeta||vmeta.content!==VER){
@@ -28,7 +28,8 @@
   try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
   if(!myName){myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];try{localStorage.setItem(NAMEKEY,myName)}catch(e){}}
   var ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CH=65536;
-  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
+  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},allowed={},asks={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
+  var hashM=location.hash.match(/^#connect=([A-Za-z0-9]{6})$/),autoCode=hashM?hashM[1].toUpperCase():null;
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
 
@@ -77,9 +78,11 @@
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
       tries=0;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
+      $('myCode').textContent=code;if(!$('altPanel').hidden)renderQr();
       discover();
+      if(autoCode){var ac=autoCode;autoCode=null;$('peerCode').value=ac;$('altPanel').hidden=false;$('emptyDev').hidden=false;TB.show('transfer');renderQr();connectCode(ac)}
     });
-    peer.on('connection',register);
+    peer.on('connection',function(c){register(c,false)});
     peer.on('disconnected',function(){try{peer.reconnect()}catch(e){}});
     peer.on('error',onPeerError);
   }
@@ -219,14 +222,14 @@
     Object.keys(members).forEach(function(k){try{members[k].conn.send({t:'roster',list:l})}catch(e){}});
     setRoster(l);
   }
-  function setRoster(l){roster=(l||[]).filter(function(x){return x.id!==myId});renderDevices()}
+  function setRoster(l){roster=(l||[]).filter(function(x){return x.id!==myId});Object.keys(asks).forEach(function(id){if(trusted(id))approve(id,true)});renderDevices()}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)hubSoon(300)});
   window.addEventListener('pagehide',function(){try{if(hubPeer)hubPeer.destroy();if(peer)peer.destroy()}catch(e){}});
 
   /* ---------- device cards ---------- */
   function renderDevices(){
     var ids=roster.map(function(x){return x.id});
-    Object.keys(conns).forEach(function(k){if(conns[k].conn&&conns[k].conn.open&&ids.indexOf(k)<0)ids.push(k)});
+    Object.keys(conns).forEach(function(k){if(conns[k].conn&&conns[k].conn.open&&trusted(k)&&ids.indexOf(k)<0)ids.push(k)});
     devs.textContent='';
     ids.forEach(function(id){
       var n=nameOf(id),h=hue(n),b=document.createElement('button');b.type='button';b.className='dev';
@@ -234,6 +237,8 @@
       var av=b.querySelector('.av');av.textContent=initials(n);av.style.background='hsl('+h+' 70% 90%)';av.style.color='hsl('+h+' 55% 28%)';
       b.querySelector('b').textContent=n;
       var sm=b.querySelector('small'),idle='Tap or drop files to send';sm.textContent=idle;
+      var cn=conns[id],isRoster=roster.some(function(r){return r.id===id}),waiting=!isRoster&&cn&&!cn.ready;
+      if(waiting){sm.textContent='Waiting for approval…';idle=sm.textContent;b.classList.add('wait');b.disabled=true}
       b.addEventListener('click',function(){target=id;xin.click()});
       b.addEventListener('dragover',function(e){e.preventDefault();b.classList.add('over');sm.textContent='Drop to send'});
       b.addEventListener('dragleave',function(){b.classList.remove('over');sm.textContent=idle});
@@ -249,10 +254,11 @@
   xin.addEventListener('change',function(){var f=Array.prototype.slice.call(xin.files);xin.value='';if(target&&f.length)sendFiles(target,f)});
 
   /* ---------- data connections ---------- */
-  function register(c){
+  function register(c,outgoing){
+    if(outgoing)allowed[c.peer]=true;
     c.on('open',function(){conns[c.peer]=conns[c.peer]||{};conns[c.peer].conn=c;c.send({t:'hello',name:myName});renderDevices()});
     c.on('data',function(d){onData(c,d)});
-    c.on('close',function(){if(conns[c.peer]&&conns[c.peer].conn===c)delete conns[c.peer];renderDevices()});
+    c.on('close',function(){if(conns[c.peer]&&conns[c.peer].conn===c)delete conns[c.peer];if(asks[c.peer]&&asks[c.peer].c===c){delete asks[c.peer];renderAsks()}renderDevices()});
     c.on('error',function(){});
   }
   function getConn(id){
@@ -261,7 +267,7 @@
       var c=peer.connect(id,{reliable:true}),done=false;
       function fail(err){if(done)return;done=true;clearTimeout(timer);delete pendingOut[id];try{c.close()}catch(x){}rej(err)}
       var timer=setTimeout(function(){fail(new Error('timeout'))},25000);
-      pendingOut[id]=fail;register(c);
+      pendingOut[id]=fail;register(c,true);
       try{var pc=c.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',function(){if(pc.iceConnectionState==='failed')fail(new Error('ice'))})}catch(x){}
       c.on('open',function(){if(done)return;done=true;clearTimeout(timer);delete pendingOut[id];res(c)});
       c.on('error',function(){fail(new Error('error'))});
@@ -295,7 +301,14 @@
   function onData(c,d){
     if(!d||!d.t)return;
     var from=nameOf(c.peer);
-    if(d.t==='hello'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].name=d.name;renderDevices()}
+    if(d.t==='hello'){
+      conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].name=d.name;
+      if(trusted(c.peer)){try{c.send({t:'ready'})}catch(e){}}else askApproval(c,d.name);
+      renderDevices();return;
+    }
+    if(d.t==='ready'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].ready=true;renderDevices();return}
+    if(!trusted(c.peer))return;
+    if(false){}
     else if(d.t==='meta'){
       var bt=batches[d.batch];
       if(!bt){
@@ -346,6 +359,7 @@
     try{c=await getConn(id)}catch(e){
       setNear(e&&e.message==='notfound'?'That device is no longer online.':'Could not connect to that device. Check that both are on the same Wi-Fi and turn off any VPN.',true);return;
     }
+    if(!(await waitReady(id,20000))){setNear('That device has not allowed the connection yet. Ask the other person to tap Allow.',true);return}
     var to=nameOf(id),bid=Math.random().toString(36).slice(2),n=files.length,sent=0;
     var card=makeCard('up',(n>1?n+' files':'1 file')+' to '+to);card.sub('Sending…');
     for(var i=0;i<n;i++){if(await sendFile(c,files[i],bid,n,card))sent++;card.sub(sent+' of '+n+' sent')}
@@ -367,6 +381,74 @@
       c.send({t:'end',id:id});r.st.textContent='Sent';r.st.className='fst good';r.bar.style.width='100%';return true;
     }catch(e){r.st.textContent='Failed';r.st.className='fst bad';return false}
   }
+
+  /* ---------- sharing with a different network: approval, code and link ---------- */
+  function trusted(id){return !!allowed[id]||roster.some(function(r){return r.id===id})}
+  function waitReady(id,ms){
+    return new Promise(function(res){
+      var t0=Date.now();
+      (function chk(){
+        var e=conns[id];
+        if(e&&e.ready)return res(true);
+        if(!e&&!roster.some(function(r){return r.id===id}))return res(false);
+        if(roster.some(function(r){return r.id===id})&&e&&e.conn&&e.conn.open&&Date.now()-t0>3000)return res(true);
+        if(Date.now()-t0>ms)return res(false);
+        setTimeout(chk,150);
+      })();
+    });
+  }
+  function askApproval(c,name){
+    setTimeout(function(){
+      if(!c.open)return;
+      if(trusted(c.peer)){try{c.send({t:'ready'})}catch(e){}return}
+      asks[c.peer]={c:c,name:name||'Another device'};renderAsks();
+    },1500);
+  }
+  function approve(id,quiet){
+    var a=asks[id];allowed[id]=true;delete asks[id];
+    if(a){try{a.c.send({t:'ready'})}catch(e){}}
+    renderAsks();renderDevices();if(!quiet)toast('Connected to '+((a&&a.name)||'the device'));
+  }
+  function renderAsks(){
+    var box=$('asks');box.textContent='';
+    Object.keys(asks).forEach(function(id){
+      var a=asks[id],row=document.createElement('div');row.className='ask';
+      var tx=document.createElement('span');tx.innerHTML='<b></b> wants to connect from another network.';tx.querySelector('b').textContent=a.name;row.appendChild(tx);
+      var ok=document.createElement('button');ok.type='button';ok.className='go';ok.textContent='Allow';ok.addEventListener('click',function(){approve(id)});
+      var no=document.createElement('button');no.type='button';no.className='go ghost';no.textContent='Decline';no.addEventListener('click',function(){try{a.c.close()}catch(e){}delete asks[id];renderAsks()});
+      row.appendChild(ok);row.appendChild(no);box.appendChild(row);
+    });
+  }
+  function setConn(t,err){var e=$('connState');e.textContent=t;e.className='status'+(err?' err':'')}
+  function linkFor(c){return location.href.split('#')[0]+'#connect='+c}
+  var qrTried=false;
+  function renderQr(){
+    var q=$('qr');q.textContent='';if(!code)return;
+    function draw(){try{var qr=qrcode(0,'M');qr.addData(linkFor(code));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}}
+    if(window.qrcode){draw();return}
+    if(qrTried)return;qrTried=true;
+    var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=draw;document.head.appendChild(s);
+  }
+  async function connectCode(v){
+    var btn=$('connectBtn');v=(v||'').trim().toUpperCase();
+    if(v.length!==6){setConn('Enter the 6-character code from the other device.',true);return}
+    if(v===code){setConn('That is this device’s own code. Enter the code shown on the other device.',true);return}
+    if(!peer||!peer.open){setConn('Still getting ready. Try again in a moment.',true);return}
+    btn.disabled=true;setConn('Connecting…');
+    try{
+      await getConn('tbx-'+v);
+      setConn('Connected. Waiting for the other device to tap Allow…');
+      var ok=await waitReady('tbx-'+v,90000);
+      setConn(ok?'Connected.':'The other device did not allow the connection.',!ok);
+    }catch(e){setConn(e&&e.message==='notfound'?'That code was not found. Check it, and make sure the other device has this page open.':'Could not connect. Try again, or check the connection with the Check connection button.',true)}
+    btn.disabled=false;
+  }
+  $('altBtn').addEventListener('click',function(){var p=$('altPanel');p.hidden=!p.hidden;this.textContent=p.hidden?'Share with a different network':'Hide';if(!p.hidden){renderQr();$('peerCode').focus()}});
+  $('connectBtn').addEventListener('click',function(){connectCode($('peerCode').value)});
+  $('peerCode').addEventListener('keydown',function(e){if(e.key==='Enter')connectCode($('peerCode').value)});
+  $('copyLink').addEventListener('click',function(){
+    var b=this;if(navigator.clipboard&&code)navigator.clipboard.writeText(linkFor(code)).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link'},1200)},function(){});
+  });
 
   /* ---------- device name (saved on this device) ---------- */
   var nameEl=$('myName'),editBtn=$('editName'),nameIn=$('nameInput');

@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="tbx-version" content="2026-12-10t">
+<meta name="tbx-version" content="2026-12-10u">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dipto Toolbox: free PDF, converter and file sharing tools</title>
 <meta name="description" content="Free online toolbox: PDF tools, GSM to OZ and ligne to mm converters, and one-click file sharing between devices. Runs in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2026-12-10t">
+<link rel="stylesheet" href="style.css?v=2026-12-10u">
 </head>
 <body>
 <header><div class="wrap">
@@ -133,8 +133,28 @@
   </div>
   <div class="diagbox" id="diagBox" hidden></div>
   <div class="xrow"><h3>Devices on your Wi-Fi</h3><span id="nearStatus" class="status" role="status">Getting ready…</span></div>
+  <div class="asks" id="asks" aria-live="polite"></div>
   <div id="devices" class="devices"></div>
-  <div class="emptydev" id="emptyDev" hidden><b>No other devices yet</b><span>Open this page on your phone or another computer that is on the same Wi-Fi. It will show up here in a few seconds.</span></div>
+  <div class="emptydev" id="emptyDev" hidden>
+    <b>No other devices yet</b><span>Open this page on your phone or another computer that is on the same Wi-Fi. It will show up here in a few seconds.</span>
+    <div class="altor"><i></i><em>or</em><i></i></div>
+    <div class="altrow"><button class="go" id="altBtn" type="button">Share with a different network</button></div>
+    <div class="altpanel" id="altPanel" hidden>
+      <div class="altcol">
+        <h4>Share my code</h4>
+        <div class="code" id="myCode">······</div>
+        <div id="qr" class="qr" aria-label="QR code with the link to this device"></div>
+        <button class="go ghost" id="copyLink" type="button">Copy link</button>
+        <p class="note">Send this code or link to your other device, which can be on any network. You will be asked to allow it.</p>
+      </div>
+      <div class="altcol">
+        <h4>Enter a code</h4>
+        <label class="field"><span>Code shown on the other device</span><input id="peerCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="" aria-label="Code from the other device"></label>
+        <button class="go" id="connectBtn" type="button">Connect</button>
+        <div id="connState" class="status" role="status"></div>
+      </div>
+    </div>
+  </div>
   <input type="file" id="xin" multiple hidden>
   <div class="xhead"><h3>Transfers</h3><label class="auto"><input type="checkbox" id="autosave"> Save received files automatically</label></div>
   <div id="xfers" class="xlist"><p class="xnone">Nothing sent or received yet. Files you send together can be downloaded with one click on the other device.</p></div>
@@ -202,7 +222,7 @@
       <button class="flink" data-t="ligne">Ligne ↔ MM</button>
       <button class="flink" data-t="cons">Consumption &amp; Price</button>
     </nav>
-    <div class="fs3">© 2026 Dipto Toolbox · Version 2026-12-10t</div>
+    <div class="fs3">© 2026 Dipto Toolbox · Version 2026-12-10u</div>
   </div>
 </footer>
 
@@ -211,9 +231,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="script.js?v=2026-12-10t"></script>
-<script src="preview.js?v=2026-12-10t"></script>
-<script src="tools.js?v=2026-12-10t"></script>
-<script src="transfer.js?v=2026-12-10t"></script>
+<script src="script.js?v=2026-12-10u"></script>
+<script src="preview.js?v=2026-12-10u"></script>
+<script src="tools.js?v=2026-12-10u"></script>
+<script src="transfer.js?v=2026-12-10u"></script>
 </body>
 </html>
