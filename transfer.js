@@ -4,9 +4,9 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-10u";
+  var VER="2026-12-10v";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
-  var need=['asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
+  var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
   var vmeta=document.querySelector('meta[name="tbx-version"]');
   if(missing.length||!vmeta||vmeta.content!==VER){
@@ -28,7 +28,7 @@
   try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
   if(!myName){myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];try{localStorage.setItem(NAMEKEY,myName)}catch(e){}}
   var ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CH=65536;
-  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},allowed={},asks={},pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
+  var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},allowed={},asks={},curIds=[],pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
   var hashM=location.hash.match(/^#connect=([A-Za-z0-9]{6})$/),autoCode=hashM?hashM[1].toUpperCase():null;
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
@@ -245,6 +245,8 @@
       b.addEventListener('drop',function(e){e.preventDefault();b.classList.remove('over');sm.textContent=idle;sendFiles(id,Array.prototype.slice.call(e.dataTransfer.files))});
       devs.appendChild(b);
     });
+    curIds=ids.filter(function(id){var cn=conns[id];return roster.some(function(r){return r.id===id})||(cn&&cn.ready)});
+    fillTextTargets();
     $('radar').classList.toggle('found',ids.length>0);
     $('emptyDev').hidden=ids.length>0||!peer||!peer.open;
     diag('devices',ids.length+' other device'+(ids.length===1?'':'s')+' found',ids.length?true:undefined);
@@ -309,6 +311,10 @@
     if(d.t==='ready'){conns[c.peer]=conns[c.peer]||{conn:c};conns[c.peer].ready=true;renderDevices();return}
     if(!trusted(c.peer))return;
     if(false){}
+    else if(d.t==='text'){
+      if(typeof d.text!=='string'||d.text.length>100000)return;
+      showText('down','Text from '+from,d.text);toast('Text received from '+from);
+    }
     else if(d.t==='meta'){
       var bt=batches[d.batch];
       if(!bt){
@@ -381,6 +387,58 @@
       c.send({t:'end',id:id});r.st.textContent='Sent';r.st.className='fst good';r.bar.style.width='100%';return true;
     }catch(e){r.st.textContent='Failed';r.st.className='fst bad';return false}
   }
+
+  /* ---------- sending and receiving text ---------- */
+  var txtPicked=false;
+  function fillTextTargets(){
+    var sel=$('txtTo'),prev=sel.value;sel.textContent='';
+    if(curIds.length>1){var all=document.createElement('option');all.value='all';all.textContent='All devices ('+curIds.length+')';sel.appendChild(all)}
+    curIds.forEach(function(id){var op=document.createElement('option');op.value=id;op.textContent=nameOf(id);sel.appendChild(op)});
+    if(txtPicked&&prev&&Array.prototype.some.call(sel.options,function(o){return o.value===prev}))sel.value=prev;else if(sel.options.length)sel.selectedIndex=0;
+    sel.parentNode.hidden=curIds.length<2;
+    $('txtBox').hidden=curIds.length===0;
+  }
+  function isUrl(t){return /^https?:\/\/\S+$/i.test(t.trim())}
+  function showText(dir,title,text){
+    var card=makeCard(dir,title);card.ul.remove();
+    var body=document.createElement('div');body.className='txtmsg';
+    if(isUrl(text)){var a=document.createElement('a');a.href=text.trim();a.target='_blank';a.rel='noopener noreferrer';a.textContent=text.trim();body.appendChild(a)}
+    else body.textContent=text;
+    card.el.appendChild(body);card.sub(text.length+' characters');
+    headBtn(card,'Copy','go ghost',function(){
+      var b=this;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)}
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){selectNode(body)});else selectNode(body);
+    });
+  }
+  function selectNode(n){try{var r=document.createRange();r.selectNodeContents(n);var s=window.getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}}
+  function tstate(m,err){var e=$('txtState');e.textContent=m;e.className='status'+(err?' err':'')}
+  async function sendText(){
+    var v=$('txtIn').value;
+    if(!v.trim()){tstate('Type or paste some text first.',true);return}
+    if(v.length>100000){tstate('That text is too long (100,000 characters at most). Send it as a file instead.',true);return}
+    var sel=$('txtTo').value,targets=curIds.length===1?curIds.slice():(sel==='all'?curIds.slice():[sel]);
+    if(!targets.length||!targets[0]){tstate('No device is ready to receive.',true);return}
+    var btn=$('txtSend');btn.disabled=true;tstate('Sending…');var sent=[],names=[];
+    for(var i=0;i<targets.length;i++){
+      try{
+        var c=await getConn(targets[i]);
+        if(!(await waitReady(targets[i],15000))){console.warn('text: device not ready',targets[i]);continue}
+        c.send({t:'text',id:Math.random().toString(36).slice(2),text:v});sent.push(targets[i]);names.push(nameOf(targets[i]));
+      }catch(e){console.warn('text: send failed',targets[i],e&&e.message)}
+    }
+    btn.disabled=false;
+    if(!sent.length){tstate('Could not send. Check that the other device still has this page open.',true);return}
+    showText('up','Text to '+names.join(', '),v);$('txtIn').value='';tstate('Sent to '+names.join(', ')+'.');
+    toast('Text sent to '+names.join(', '));
+  }
+  $('txtTo').addEventListener('change',function(){txtPicked=true});
+  $('txtSend').addEventListener('click',sendText);
+  $('txtIn').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();sendText()}});
+  $('txtPaste').addEventListener('click',function(){
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(t){$('txtIn').value=t;tstate('Pasted. Click Send text.')}else tstate('Your clipboard is empty.',true)},function(){tstate('Your browser did not allow reading the clipboard. Press Ctrl+V (or paste with a long press) in the box instead.',true)});
+    else tstate('Paste with Ctrl+V (or a long press on a phone) in the box.',true);
+  });
 
   /* ---------- sharing with a different network: approval, code and link ---------- */
   function trusted(id){return !!allowed[id]||roster.some(function(r){return r.id===id})}
