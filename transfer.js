@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-10v";
+  var VER="2026-12-30b";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
@@ -16,20 +16,24 @@
     if(missing.length)return;
   }
   var TB=window.TB;
-  /* STUN finds each device's public address. TURN relays data when a direct link is blocked.
-     The free public TURN may be slow or stop working. For dependable use, replace it with your own
-     free credentials (for example from metered.ca). */
-  var CFG={iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
-    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
-  ],iceCandidatePoolSize:4};
+  /* STUN finds each device's public address. TURN relays data when two networks cannot connect directly,
+     which is common with mobile data. For dependable sharing between different networks, create a free
+     account at metered.ca, make a TURN credential and paste its username and password here. */
+  var MY_TURN={username:'',credential:''};
+  var ICE=[
+    {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
+    /* PeerJS public relay: a free fallback with no guarantee */
+    {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}
+  ];
+  if(MY_TURN.username&&MY_TURN.credential)ICE.push({urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:MY_TURN.username,credential:MY_TURN.credential});
+  var CFG={iceServers:ICE,iceCandidatePoolSize:4};
   var ADJ=['Calm','Brave','Quick','Bright','Happy','Lucky','Silent','Swift','Gentle','Clever'],ANI=['Falcon','Otter','Panda','Tiger','Eagle','Koala','Fox','Whale','Heron','Lynx'];
   var NAMEKEY='tbx-device-name',myName='';
   try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
   if(!myName){myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];try{localStorage.setItem(NAMEKEY,myName)}catch(e){}}
-  var ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CH=65536;
+  var PFX='diptotbx-',CH=65536;
   var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},allowed={},asks={},curIds=[],pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
-  var hashM=location.hash.match(/^#connect=([A-Za-z0-9]{6})$/),autoCode=hashM?hashM[1].toUpperCase():null;
+  var hashM=location.hash.match(/^#connect=(\d{4})$/),autoCode=hashM?hashM[1]:null;
   $('myName').textContent=myName;
   var list=$('xfers'),devs=$('devices'),xin=$('xin');
 
@@ -51,7 +55,7 @@
   function setPill(state,text){var p=$('pill');p.className='pill '+state;$('myStatus').textContent=text;$('retryBtn').hidden=state!=='err';$('checkBtn').hidden=state!=='err'}
   var lastErr='';
   function setNear(t,err){var e=$('nearStatus');e.textContent=t;e.className='status'+(err?' err':'')}
-    function newCode(){var s='';for(var i=0;i<6;i++)s+=ALPH[Math.floor(Math.random()*ALPH.length)];return s}
+    function newCode(){return String(Math.floor(Math.random()*10000)).padStart(4,'0')}
     function nameOf(id){if(conns[id]&&conns[id].name)return conns[id].name;for(var i=0;i<roster.length;i++)if(roster[i].id===id)return roster[i].name;return 'Another device'}
   function mb(bytes,ms){return ms>300?(bytes/1048576/(ms/1000)).toFixed(1)+' MB/s':''}
 
@@ -74,7 +78,7 @@
     diag('lib','Connection library loaded',true);diag('service','Contacting connection service…');
     setPill('search','Connecting…');resetNet();
     if(peer){try{peer.destroy()}catch(e){}}
-    code=newCode();myId='tbx-'+code;
+    code=newCode();myId=PFX+code;
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
       tries=0;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
@@ -459,7 +463,7 @@
     setTimeout(function(){
       if(!c.open)return;
       if(trusted(c.peer)){try{c.send({t:'ready'})}catch(e){}return}
-      asks[c.peer]={c:c,name:name||'Another device'};renderAsks();
+      asks[c.peer]={c:c,name:name||'Another device'};TB.show('transfer');renderAsks();$('asks').scrollIntoView({block:'center'});
     },1500);
   }
   function approve(id,quiet){
@@ -488,20 +492,21 @@
     var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=draw;document.head.appendChild(s);
   }
   async function connectCode(v){
-    var btn=$('connectBtn');v=(v||'').trim().toUpperCase();
-    if(v.length!==6){setConn('Enter the 6-character code from the other device.',true);return}
+    var btn=$('connectBtn');v=(v||'').trim();
+    if(!/^\d{4}$/.test(v)){setConn('Enter the 4-digit code from the other device.',true);return}
     if(v===code){setConn('That is this device’s own code. Enter the code shown on the other device.',true);return}
     if(!peer||!peer.open){setConn('Still getting ready. Try again in a moment.',true);return}
     btn.disabled=true;setConn('Connecting…');
     try{
-      await getConn('tbx-'+v);
+      await getConn(PFX+v);
       setConn('Connected. Waiting for the other device to tap Allow…');
-      var ok=await waitReady('tbx-'+v,90000);
+      var ok=await waitReady(PFX+v,90000);
       setConn(ok?'Connected.':'The other device did not allow the connection.',!ok);
-    }catch(e){setConn(e&&e.message==='notfound'?'That code was not found. Check it, and make sure the other device has this page open.':'Could not connect. Try again, or check the connection with the Check connection button.',true)}
+    }catch(e){setConn(e&&e.message==='notfound'?'That code was not found. Check it, and make sure the other device has this page open.':'Could not connect. These two networks may need a relay server. Try again, or switch one device to another network.',true)}
     btn.disabled=false;
   }
   $('altBtn').addEventListener('click',function(){var p=$('altPanel');p.hidden=!p.hidden;this.textContent=p.hidden?'Share with a different network':'Hide';if(!p.hidden){renderQr();$('peerCode').focus()}});
+  $('peerCode').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,4)});
   $('connectBtn').addEventListener('click',function(){connectCode($('peerCode').value)});
   $('peerCode').addEventListener('keydown',function(e){if(e.key==='Enter')connectCode($('peerCode').value)});
   $('copyLink').addEventListener('click',function(){
