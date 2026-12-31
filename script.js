@@ -22,8 +22,18 @@
   function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
   function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
   window.TB={show:show,download:download,size:size,sleep:sleep};
-  /* QR links can open the sharing tool directly instead of the home page. */
-  try{var requestedTool=new URLSearchParams(location.search).get('tool');if(requestedTool&&document.getElementById('t-'+requestedTool))show(requestedTool)}catch(e){}
+  /* Direct tool links: support both query-string and hash routing. The hash
+     fallback survives hosting/browser redirects that may strip query strings. */
+  function openToolFromUrl(){
+    var requestedTool='';
+    try{
+      requestedTool=new URLSearchParams(location.search).get('tool')||'';
+      if(!requestedTool){var hm=location.hash.match(/^#(?:tool=)?([a-z0-9_-]+)$/i);if(hm)requestedTool=hm[1]}
+      if(requestedTool&&document.getElementById('t-'+requestedTool))show(requestedTool);
+    }catch(e){}
+  }
+  openToolFromUrl();
+  window.addEventListener('hashchange',openToolFromUrl);
 
   /* ---------- reversible converters ---------- */
   function converter(c){

@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-31a";
+  var VER="2026-12-31b";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','pageQr','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
@@ -508,9 +508,12 @@
   }
   function renderPageQr(){
     var q=$('pageQr');if(!q)return;
-    /* Open the sharing page itself; do not trigger the separate-network code flow. */
-    var pageUrl=location.origin+location.pathname+'?tool=transfer';
-    drawQr(q,pageUrl);
+    /* Include both direct-tool routes. The query is the primary route; the
+       hash is a fallback if a host/browser drops the query string. */
+    var pageUrl=new URL(location.href);
+    pageUrl.searchParams.set('tool','transfer');
+    pageUrl.hash='tool=transfer';
+    drawQr(q,pageUrl.toString());
   }
   async function connectCode(v){
     var btn=$('connectBtn');v=(v||'').trim();
