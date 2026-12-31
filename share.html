@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123b55">
+  <title>Dipto's Workspace | File Sharing</title>
+  <link rel="stylesheet" href="share.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html?tool=transfer">Dipto's Workspace</a>
+    <div class="hero">
+      <span class="eyebrow">SIMPLE • DIRECT • PRIVATE</span>
+      <h1>Share files between <span>your devices.</span></h1>
+      <p>Connect with a 4-digit code and transfer files between devices on different networks.</p>
+    </div>
+    <span class="header-label">PRIVATE FILE TRANSFER</span>
+  </header>
+  <main id="home">
+    <section id="lobby" class="lobby">
+      <div class="lobby-intro">
+        <h2>Pair two devices</h2>
+        <p>Connect once, then send files both ways while this page stays open.</p>
+        <svg viewBox="0 0 260 110" aria-hidden="true">
+          <rect x="8" y="22" width="92" height="60" rx="6"/><path d="M0 92h108"/>
+          <rect x="206" y="14" width="46" height="82" rx="9"/><path d="M222 86h14"/>
+          <path class="stitch" d="M108 52C140 18 168 86 198 52"/>
+        </svg>
+      </div>
+      <div class="lobby-actions">
+        <button id="createCodeBtn" class="primary-button" type="button">Connect device</button>
+        <div id="senderPanel" class="code-panel" hidden>
+          <div id="qrBox" class="qr-box"></div>
+          <div id="connectionCode" class="connection-code">----</div>
+          <p class="hint">Scan the QR code with the other device, or enter this code on it.</p>
+        </div>
+        <div class="or">or join with a code</div>
+        <div class="join-row">
+          <input id="codeInput" class="code-input" type="text" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit code">
+          <button id="connectBtn" class="primary-button" type="button">Join</button>
+        </div>
+        <div id="receiverStatus" class="status" role="status"></div>
+      </div>
+    </section>
+    <section id="room" class="panel" hidden>
+      <div class="devices">
+        <label>This device<input id="myName" type="text" maxlength="24"></label>
+        <span aria-hidden="true">⇄</span>
+        <div>Connected to<strong id="peerName">Other device</strong></div>
+      </div>
+      <div id="sendArea">
+        <div id="dropZone" class="drop-zone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+          <strong>Drag and drop files here</strong>
+          <div class="pick-actions">
+            <label class="pick-button">Choose files<input id="fileInput" class="sr-only" type="file" multiple></label>
+            <label class="pick-button">Choose a folder<input id="folderInput" class="sr-only" type="file" multiple webkitdirectory directory></label>
+          </div>
+        </div>
+        <ul id="fileList" class="file-list" aria-live="polite"></ul>
+        <p class="hint">Any file type. Your files are sent as one ZIP.</p>
+        <button id="sendBtn" class="primary-button" type="button">Send files</button>
+        <p id="queueStatus" class="hint" role="status"></p>
+      </div>
+      <div class="text-share">
+        <textarea id="textInput" rows="3" maxlength="100000" placeholder="Paste or type text to share" aria-label="Text to share"></textarea>
+        <button id="sendTextBtn" class="pick-button" type="button">Send text</button>
+      </div>
+    </section>
+    <div id="senderStatus" class="status page-status" role="status"></div>
+    <ul id="downloadList" class="panel download-list" aria-label="Shared files"></ul>
+  </main>
+  <footer>© 2026 Dipto's Workspace. All rights reserved.</footer>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="share.js?v=1"></script>
+</body>
+</html>
