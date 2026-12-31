@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-31h";
+  var VER="2026-12-31i";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','pageQr','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
@@ -44,7 +44,7 @@
   var NAMEKEY='tbx-device-name',myName='';
   try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
   if(!myName){myName=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)];try{localStorage.setItem(NAMEKEY,myName)}catch(e){}}
-  var PFX='diptotbx-',CH=65536;
+  var PFX='diptotbx-',CH=16000;
   var peer=null,code='',myId='',roomId='',hubPeer=null,isHub=false,ctrl=null,members={},roster=[],conns={},allowed={},asks={},curIds=[],pendingOut={},recv={},batches={},target=null,hubTimer=null,restartTimer=null,tries=0;
   var hashM=location.hash.match(/^#connect=(\d{4})$/),autoCode=hashM?hashM[1]:null;
   $('myName').textContent=myName;
@@ -370,7 +370,8 @@
     }
     else if(d.t==='end'){
       if(doneIds[d.id]){c.send({t:'ok',id:d.id});return}
-      var y=recv[d.id];if(!y||y.conn!==c||y.got!==y.size)return;
+      var y=recv[d.id];if(!y||y.conn!==c)return;
+      if(y.got<y.size)return;
       doneIds[d.id]=true;c.send({t:'ok',id:d.id});
       var blob=new Blob(y.chunks,{type:y.type||'application/octet-stream'});
       y.r.st.textContent='Received';y.r.st.className='fst good';y.r.bar.style.width='100%';
@@ -419,11 +420,13 @@
         job.card.sub(count()+' of '+n+' sent');
         await sendFile(c,job.items[i],job.bid,n);
       }
-      job.card.sub(n>1?'All '+n+' files sent':'Sent');toast('Sent to '+job.to);
+      job.tries=0;job.card.sub(n>1?'All '+n+' files sent':'Sent');toast('Sent to '+job.to);
     }catch(e){
       if(c){try{c.close()}catch(x){}if(conns[job.peer]&&conns[job.peer].conn===c)delete conns[job.peer]}
       job.items.forEach(function(x){if(!x.done){x.r.st.textContent='Interrupted';x.r.st.className='fst bad'}});
-      job.card.sub(count()+' of '+n+' sent. Press Resume to continue.');job.btn.hidden=false;renderDevices();
+      renderDevices();job.tries=(job.tries||0)+1;
+      if(job.tries<=3){job.card.sub('Connection lost ('+e.message+'). Retrying '+job.tries+' of 3…');setTimeout(function(){runJob(job)},3000);return}
+      job.tries=0;job.card.sub(count()+' of '+n+' sent. Stopped: '+e.message+'. Press Resume.');job.btn.hidden=false;
     }
   }
   async function sendFile(c,x,bid,n){
@@ -431,9 +434,15 @@
     delete waits['have'+x.id];delete waits['ok'+x.id];
     c.send({t:'meta',id:x.id,batch:bid,bn:n,name:f.name,size:f.size,type:f.type});
     var from=await reply('have'+x.id,c,20000),t0=Date.now();
+    var block,base=0;
     for(var o=from;o<f.size;o+=CH){
-      var buf=await f.slice(o,o+CH).arrayBuffer(),stall=Date.now();
-      while(c.open&&c.dataChannel&&c.dataChannel.bufferedAmount>4000000){
+      if(!block||o>=base+block.byteLength){
+        base=o;
+        try{block=await f.slice(o,o+CH*64).arrayBuffer()}
+        catch(err){throw new Error('phone could not read this file. Save it to the phone and pick it again')}
+      }
+      var buf=block.slice(o-base,o-base+CH),stall=Date.now();
+      while(c.open&&c.dataChannel&&c.dataChannel.bufferedAmount>1000000){
         if(Date.now()-stall>20000)throw new Error('stalled');
         await TB.sleep(40);
       }

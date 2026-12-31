@@ -10,7 +10,7 @@ const METERED_CREDENTIAL_API_KEY = "1cad699d7c5ec75b3efe9203951c5e07fda7";
 
 const PEER_PREFIX = "dipto-workspace-";
 
-const CHUNK_SIZE = 32 * 1024;
+const CHUNK_SIZE = 16000;
 
 const fileInput = document.getElementById("fileInput");
 const folderInput = document.getElementById("folderInput");
