@@ -143,3 +143,15 @@
     setManual(false);calc();
   })();
 })();
+
+/* Keep the screen on while this page is visible. */
+(function(){
+  var lock=null,busy=false;
+  function awake(){
+    if(!navigator.wakeLock||lock||busy||document.visibilityState!=='visible')return;
+    busy=true;
+    navigator.wakeLock.request('screen').then(function(l){lock=l;busy=false;l.addEventListener('release',function(){lock=null;setTimeout(awake,1000)})},function(){busy=false});
+  }
+  ['visibilitychange','click','touchend'].forEach(function(e){document.addEventListener(e,awake)});
+  awake();
+})();

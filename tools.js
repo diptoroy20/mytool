@@ -67,7 +67,7 @@
     });
     document.addEventListener('click',function(e){if(!sb.contains(e.target))closeAll()});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
-    TB.show('home');
+    if(!/tool=/.test(location.search+location.hash))TB.show('home');
   }
 
   /* ---------- home hero: rotating word and buttons ---------- */

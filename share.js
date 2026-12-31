@@ -464,7 +464,7 @@ let wakeLock = null;
 let wakePending = false;
 async function keepAwake() {
   if (!navigator.wakeLock) return;
-  if (room && !wakeLock && !wakePending && document.visibilityState === "visible") {
+  if (!wakeLock && !wakePending && document.visibilityState === "visible") {
     wakePending = true;
     try {
       wakeLock = await navigator.wakeLock.request("screen");
@@ -472,10 +472,11 @@ async function keepAwake() {
     } catch {}
     wakePending = false;
   }
-  if (!room && wakeLock) wakeLock.release();
 }
 document.addEventListener("visibilitychange", keepAwake);
 setInterval(keepAwake, 2000);
+document.addEventListener("click", keepAwake);
+keepAwake();
 
 // Opened from Dipto Toolbox: generate the code straight away, like pressing Connect device.
 if (location.hash === "#create") {
