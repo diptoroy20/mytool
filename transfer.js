@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-31b";
+  var VER="2026-12-31c";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','pageQr','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
@@ -463,9 +463,13 @@
     setTimeout(function(){
       if(!c.open)return;
       if(trusted(c.peer)){try{c.send({t:'ready'})}catch(e){}return}
-      asks[c.peer]={c:c,name:name||'Another device'};TB.show('transfer');renderAsks();$('asks').scrollIntoView({block:'center'});
+      asks[c.peer]={c:c,name:name||'Another device'};
+      /* While the pairing panel is open, the first device with the code connects without asking. */
+      if(!$('altPanel').hidden){closePair();approve(c.peer);return}
+      TB.show('transfer');renderAsks();$('asks').scrollIntoView({block:'center'});
     },1500);
   }
+  function closePair(){$('altPanel').hidden=true;$('altBtn').textContent='Share with a different network'}
   function approve(id,quiet){
     var a=asks[id];allowed[id]=true;delete asks[id];
     if(a){try{a.c.send({t:'ready'})}catch(e){}}
@@ -526,10 +530,11 @@
       setConn('Connected. Waiting for the other device to tap Allow…');
       var ok=await waitReady(PFX+v,90000);
       setConn(ok?'Connected.':'The other device did not allow the connection.',!ok);
+      if(ok){$('peerCode').value='';closePair();renderDevices()}
     }catch(e){setConn(e&&e.message==='notfound'?'That code was not found. Check it, and make sure the other device has this page open.':'Could not connect. These two networks may need a relay server. Try again, or switch one device to another network.',true)}
     btn.disabled=false;
   }
-  $('altBtn').addEventListener('click',function(){var p=$('altPanel');p.hidden=!p.hidden;this.textContent=p.hidden?'Share with a different network':'Hide';if(!p.hidden){renderQr();$('peerCode').focus()}});
+  $('altBtn').addEventListener('click',function(){var p=$('altPanel');p.hidden=!p.hidden;this.textContent=p.hidden?'Share with a different network':'Hide';if(!p.hidden){setConn('');renderQr()}});
   $('peerCode').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,4)});
   $('connectBtn').addEventListener('click',function(){connectCode($('peerCode').value)});
   $('peerCode').addEventListener('keydown',function(e){if(e.key==='Enter')connectCode($('peerCode').value)});
