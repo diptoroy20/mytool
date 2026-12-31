@@ -22,6 +22,8 @@
   function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
   function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
   window.TB={show:show,download:download,size:size,sleep:sleep};
+  /* QR links can open the sharing tool directly instead of the home page. */
+  try{var requestedTool=new URLSearchParams(location.search).get('tool');if(requestedTool&&document.getElementById('t-'+requestedTool))show(requestedTool)}catch(e){}
 
   /* ---------- reversible converters ---------- */
   function converter(c){

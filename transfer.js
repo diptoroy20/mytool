@@ -4,9 +4,9 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-30b";
+  var VER="2026-12-31a";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
-  var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','nearStatus','devices','emptyDev','xin','xfers','autosave'];
+  var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','pageQr','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
   var vmeta=document.querySelector('meta[name="tbx-version"]');
   if(missing.length||!vmeta||vmeta.content!==VER){
@@ -82,7 +82,7 @@
     peer=new Peer(myId,{config:CFG});
     peer.on('open',function(){
       tries=0;setPill('search','Online. Looking for devices…');diag('service','Connection service reachable',true);
-      $('myCode').textContent=code;if(!$('altPanel').hidden)renderQr();
+      $('myCode').textContent=code;renderPageQr();if(!$('altPanel').hidden)renderQr();
       discover();
       if(autoCode){var ac=autoCode;autoCode=null;$('peerCode').value=ac;$('altPanel').hidden=false;$('emptyDev').hidden=false;TB.show('transfer');renderQr();connectCode(ac)}
     });
@@ -483,13 +483,34 @@
   }
   function setConn(t,err){var e=$('connState');e.textContent=t;e.className='status'+(err?' err':'')}
   function linkFor(c){return location.href.split('#')[0]+'#connect='+c}
-  var qrTried=false;
+  var qrTried=false,qrCallbacks=[];
+  function withQrLibrary(callback){
+    if(window.qrcode){callback();return}
+    qrCallbacks.push(callback);
+    if(qrTried)return;
+    qrTried=true;
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    s.onload=function(){var jobs=qrCallbacks.slice();qrCallbacks.length=0;jobs.forEach(function(fn){fn()})};
+    s.onerror=function(){qrCallbacks.length=0;var q=$('pageQr');if(q)q.textContent='QR code could not load. Check your internet connection.'};
+    document.head.appendChild(s);
+  }
+  function drawQr(target,value){
+    if(!target||!value)return;
+    withQrLibrary(function(){
+      try{var qr=qrcode(0,'M');qr.addData(value);qr.make();target.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}
+      catch(e){target.textContent='Could not create QR code.'}
+    });
+  }
   function renderQr(){
-    var q=$('qr');q.textContent='';if(!code)return;
-    function draw(){try{var qr=qrcode(0,'M');qr.addData(linkFor(code));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}}
-    if(window.qrcode){draw();return}
-    if(qrTried)return;qrTried=true;
-    var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=draw;document.head.appendChild(s);
+    var q=$('qr');if(q)q.textContent='';if(!code)return;
+    drawQr(q,linkFor(code));
+  }
+  function renderPageQr(){
+    var q=$('pageQr');if(!q)return;
+    /* Open the sharing page itself; do not trigger the separate-network code flow. */
+    var pageUrl=location.origin+location.pathname+'?tool=transfer';
+    drawQr(q,pageUrl);
   }
   async function connectCode(v){
     var btn=$('connectBtn');v=(v||'').trim();
