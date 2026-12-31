@@ -4,7 +4,7 @@
 (function(){
   var sec=document.getElementById('t-transfer');if(!sec)return;
   function $(i){return document.getElementById(i)}
-  var VER="2026-12-31e";
+  var VER="2026-12-31f";
   /* If the browser mixes an old cached page with new scripts, say so instead of failing silently. */
   var need=['txtBox','txtIn','txtTo','txtSend','txtPaste','txtState','asks','altBtn','altPanel','myCode','qr','copyLink','peerCode','connectBtn','connState','checkBtn','diagBox','myName','nameInput','editName','meAv','radar','pill','retryBtn','netTag','pageQr','nearStatus','devices','emptyDev','xin','xfers','autosave'];
   var missing=need.filter(function(i){return !document.getElementById(i)});
@@ -27,6 +27,19 @@
   ];
   if(MY_TURN.username&&MY_TURN.credential)ICE.push({urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:MY_TURN.username,credential:MY_TURN.credential});
   var CFG={iceServers:ICE,iceCandidatePoolSize:4};
+  /* Same Metered relay as share.js: used when the router blocks device-to-device traffic. */
+  function loadTurn(){
+    var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},5000);
+    return fetch('https://dipto-ezywork.metered.live/api/v1/turn/credentials?apiKey=1cad699d7c5ec75b3efe9203951c5e07fda7',{cache:'no-store',signal:ctl.signal})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(l){if(Array.isArray(l))Array.prototype.push.apply(ICE,l)})
+      .catch(function(){diag('turn','Relay server could not be loaded',false)})
+      .then(function(){clearTimeout(t)});
+  }
+  /* A link or QR from another device can carry its lobby, so different public IPs still meet. */
+  var linkRoom=(new URLSearchParams(location.search).get('room')||'').match(/^tbxroom[0-9a-f]{16}$/);
+  var slot=0,joinFails=0;
+  function lobbyId(){return roomId+(slot?'-'+slot:'')}
   var ADJ=['Calm','Brave','Quick','Bright','Happy','Lucky','Silent','Swift','Gentle','Clever'],ANI=['Falcon','Otter','Panda','Tiger','Eagle','Koala','Fox','Whale','Heron','Lynx'];
   var NAMEKEY='tbx-device-name',myName='';
   try{myName=localStorage.getItem(NAMEKEY)||''}catch(e){}
@@ -185,11 +198,16 @@
     roomId='tbxroom'+Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('').slice(0,16);
     var tag=roomId.slice(-4).toUpperCase();$('netTag').textContent='Network '+tag;$('netTag').hidden=false;
     diag('net',label+' Network tag: '+tag+' (devices that should see each other must show the same tag)',true);
-    tryHub();
+    renderPageQr();tryHub();
     clearTimeout(hintTimer);
     hintTimer=setTimeout(function(){if(!roster.length)setNear('Still looking. Open this page on your other device on the same Wi-Fi, and compare the Network tag on both screens. They must match.',true)},20000);
   }
+  function showRoom(label){
+    var tag=roomId.slice(-4).toUpperCase();$('netTag').textContent='Network '+tag;$('netTag').hidden=false;
+    diag('net',label+' Network tag: '+tag,true);
+  }
   async function discover(){
+    if(linkRoom){roomId=linkRoom[0];showRoom('Joined from a link.');tryHub();renderPageQr();return}
     setNear('Looking for devices on your Wi-Fi…');
     var r=await detectIp();
     if(!r){diag('net','Could not detect your network address',false);setNear('Could not detect your network. Check your internet, or allow this page in your ad blocker.',true);return}
@@ -198,10 +216,11 @@
   function hubSoon(ms){clearTimeout(hubTimer);hubTimer=setTimeout(tryHub,ms)}
   function tryHub(){
     if(!roomId||!peer||!peer.open)return;
-    if(isHub||(ctrl&&ctrl.open))return;
+    if(isHub||ctrl)return;
     if(hubPeer){try{hubPeer.destroy()}catch(e){}hubPeer=null}
-    var hp=new Peer(roomId,{config:CFG});hubPeer=hp;
-    hp.on('open',function(){diag('lobby','This device is hosting the lobby for your network',true);isHub=true;members={};hp.on('connection',onCtrlIn);broadcast()});
+    var hp=new Peer(lobbyId(),{config:CFG});hubPeer=hp;
+    hp.on('open',function(){diag('lobby','This device is hosting the lobby for your network',true);isHub=true;joinFails=0;broadcast()});
+    hp.on('connection',onCtrlIn);
     hp.on('disconnected',function(){try{hp.reconnect()}catch(e){}});
     hp.on('close',function(){if(hubPeer===hp){isHub=false;hubPeer=null;members={};setRoster([]);hubSoon(1500)}});
     hp.on('error',function(e){
@@ -210,11 +229,11 @@
     });
   }
   function joinHub(){
-    var c=peer.connect(roomId,{reliable:true});ctrl=c;
-    var t=setTimeout(function(){if(!c.open){try{c.close()}catch(e){}ctrl=null;diag('lobby','Could not reach the lobby device. Retrying…',false);hubSoon(1500)}},9000);
-    c.on('open',function(){clearTimeout(t);diag('lobby','Joined the lobby',true);c.send({t:'join',id:myId,name:myName})});
+    var c=peer.connect(lobbyId(),{reliable:true});ctrl=c;
+    var t=setTimeout(function(){if(ctrl===c&&!c.open){if(++joinFails>=2){slot=(slot+1)%3;joinFails=0}try{c.close()}catch(e){}ctrl=null;diag('lobby','Could not reach the lobby device. Retrying…',false);hubSoon(1500)}},9000);
+    c.on('open',function(){clearTimeout(t);joinFails=0;diag('lobby','Joined the lobby',true);c.send({t:'join',id:myId,name:myName})});
     c.on('data',function(d){if(d&&d.t==='roster')setRoster(d.list)});
-    c.on('close',function(){ctrl=null;setRoster([]);hubSoon(800+Math.random()*1500)});
+    c.on('close',function(){if(ctrl!==c)return;ctrl=null;setRoster([]);hubSoon(800+Math.random()*1500)});
   }
   function onCtrlIn(c){
     c.on('data',function(d){if(d&&d.t==='join'){members[c.connectionId]={id:d.id,name:d.name,conn:c};broadcast()}});
@@ -513,6 +532,7 @@
     var pageUrl=new URL(location.href);
     pageUrl.searchParams.set('tool','transfer');
     pageUrl.hash='tool=transfer';
+    if(roomId)pageUrl.searchParams.set('room',roomId);
     drawQr(q,pageUrl.toString());
   }
   async function connectCode(v){
@@ -555,5 +575,5 @@
   }
   editBtn.addEventListener('click',function(){if(nameIn.hidden)editing(true);else commitName()});
   nameIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();commitName()}else if(e.key==='Escape')editing(false)});
-  start();
+  loadTurn().then(start);
 })();
